@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useTranslation } from "react-i18next";
 
 import { searchCities } from "../../api/client";
+import { inputClass, primaryButtonClass } from "../../components/formStyles";
 import type { KundliDetails } from "../profiles/profileStore";
 import type { CalculateChartRequest, CityDto, LocaleCode } from "../../types/astro";
 
@@ -227,12 +228,12 @@ export function BirthDetailsForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={namePlaceholder ?? t("form.namePlaceholder")}
-            className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
+            className={inputClass}
           />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <label htmlFor="birth-date" className="block text-xs font-medium text-slate-300">
               {t("form.dateLabel")}
             </label>
@@ -242,7 +243,7 @@ export function BirthDetailsForm({
               required
               value={dateOfBirth}
               onChange={(e) => setDateOfBirth(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white focus:border-gold-400 focus:outline-none"
+              className={inputClass}
             />
           </div>
           <div>
@@ -255,7 +256,7 @@ export function BirthDetailsForm({
               required
               value={timeOfBirth}
               onChange={(e) => setTimeOfBirth(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white focus:border-gold-400 focus:outline-none"
+              className={inputClass}
             />
           </div>
         </div>
@@ -285,7 +286,7 @@ export function BirthDetailsForm({
             }}
             onKeyDown={handleCityKeyDown}
             placeholder={t("form.cityPlaceholder")}
-            className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
+            className={inputClass}
           />
 
           {dropdownOpen && (
@@ -351,7 +352,7 @@ export function BirthDetailsForm({
 
           {showManualCoords && (
             <div className="mt-2 grid grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="birth-lat" className="block text-xs font-medium text-slate-400">
                   {t("form.latitudeLabel")}
                 </label>
@@ -364,10 +365,10 @@ export function BirthDetailsForm({
                   required
                   value={latitude}
                   onChange={(e) => handleManualCoord(e.target.value, longitude)}
-                  className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-slate-200 focus:border-gold-400 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="birth-lng" className="block text-xs font-medium text-slate-400">
                   {t("form.longitudeLabel")}
                 </label>
@@ -380,7 +381,7 @@ export function BirthDetailsForm({
                   required
                   value={longitude}
                   onChange={(e) => handleManualCoord(latitude, e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-slate-200 focus:border-gold-400 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -399,7 +400,7 @@ export function BirthDetailsForm({
         <button
           type="submit"
           disabled={loading || !placeConfirmed}
-          className="w-full rounded-lg bg-gold-gradient px-4 py-2.5 text-sm font-bold text-cosmic-950 shadow-gold transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          className={primaryButtonClass}
         >
           {loading ? t("form.submitting") : (submitLabel ?? t("form.submit"))}
         </button>

@@ -73,7 +73,7 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
                 const profile = profiles.find((p) => p.id === e.target.value);
                 if (profile) onLoad(profile);
               }}
-              className="min-h-10 min-w-0 flex-1 rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white focus:border-gold-400 focus:outline-none"
+              className="box-border min-h-10 w-full min-w-0 max-w-full flex-1 rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white focus:border-gold-400 focus:outline-none"
             >
               <option value="" disabled>
                 {t("profiles.choose")}
@@ -91,7 +91,7 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
                 const profile = profiles.find((p) => p.id === activeId);
                 if (profile) handleDelete(profile);
               }}
-              className="min-h-10 rounded-lg border border-cosmic-600 bg-cosmic-800 px-3 py-2 text-xs font-medium text-slate-200 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className="box-border min-h-10 shrink-0 rounded-lg border border-cosmic-600 bg-cosmic-800 px-3 py-2 text-xs font-medium text-slate-200 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("profiles.delete")}
             </button>
@@ -105,20 +105,20 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
           onChange={(e) => setLabel(e.target.value)}
           placeholder={currentDetails?.name || t("profiles.labelPlaceholder")}
           aria-label={t("profiles.labelPlaceholder")}
-          className="min-w-0 flex-1 rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
+          className="box-border w-full min-w-0 max-w-full flex-1 rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
         />
         <button
           type="button"
           onClick={handleSave}
           disabled={!currentDetails}
-          className="rounded-lg bg-gold-gradient px-3 py-2 text-xs font-bold text-cosmic-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+          className="box-border shrink-0 rounded-lg bg-gold-gradient px-3 py-2 text-xs font-bold text-cosmic-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t("profiles.save")}
         </button>
         <button
           type="button"
           onClick={onNew}
-          className="rounded-lg border border-cosmic-600 bg-cosmic-800 px-3 py-2 text-xs font-medium text-slate-200 hover:text-white"
+          className="box-border shrink-0 rounded-lg border border-cosmic-600 bg-cosmic-800 px-3 py-2 text-xs font-medium text-slate-200 hover:text-white"
         >
           {t("profiles.addNew")}
         </button>
