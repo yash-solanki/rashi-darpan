@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { inputClass, primaryButtonClass } from "../../components/formStyles";
 import { useAuth } from "./authContext";
 
-const inputClass =
-  "mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none";
 
 // Header entry point: login button when logged out, name + logout when in.
 // The dialog explains accounts stay in this browser only.
@@ -89,7 +88,7 @@ export function AuthMenu() {
             role="dialog"
             aria-modal="true"
             aria-label={t(mode === "signup" ? "auth.signupTitle" : "auth.loginTitle")}
-            className="w-full max-w-sm rounded-2xl border border-gold-500/25 bg-cosmic-900 p-5 shadow-sm"
+            className="box-border w-full min-w-0 max-w-sm rounded-2xl border border-gold-500/25 bg-cosmic-900 p-5 shadow-sm"
             onClick={(event) => event.stopPropagation()}
           >
             <h2 className="font-display text-lg font-bold text-gold-200">
@@ -174,7 +173,7 @@ export function AuthMenu() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-lg bg-gold-gradient px-4 py-2.5 text-sm font-bold text-cosmic-950 hover:brightness-110 disabled:opacity-60"
+                className={primaryButtonClass}
               >
                 {t(mode === "signup" ? "auth.signup" : "auth.login")}
               </button>
