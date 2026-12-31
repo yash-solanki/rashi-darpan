@@ -133,5 +133,23 @@
     "capricorn": "Capricorn",
     "aquarius": "Aquarius",
     "pisces": "Pisces"
+  },
+  "auth": {
+    "login": "Log in",
+    "logout": "Log out",
+    "signup": "Create account",
+    "loginTitle": "Welcome back",
+    "signupTitle": "Create your account",
+    "nameLabel": "Your name",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "browserOnlyNote": "Your account and saved kundlis stay only in this browser on this device. There is no server account and no password recovery, so keep your password safe.",
+    "switchToLogin": "Already have an account? Log in",
+    "switchToSignup": "New here? Create an account",
+    "error": {
+      "exists": "An account with this email already exists in this browser. Log in instead.",
+      "invalid": "Email or password is incorrect.",
+      "weak": "Password must be at least 6 characters."
+    }
   }
 }

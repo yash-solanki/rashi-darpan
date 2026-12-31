@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import { AuthMenu } from "../features/auth/AuthMenu";
 import { SystemToggleWithTooltip } from "../features/chart/SystemToggleWithTooltip";
 import type { SystemSource } from "../hooks/useUserPreferences";
 import type { AstrologySystem, LocaleCode } from "../types/astro";
@@ -77,6 +78,7 @@ export function Navbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <AuthMenu />
           <SystemToggleWithTooltip system={system} onChange={onSystemChange} />
 
           <div

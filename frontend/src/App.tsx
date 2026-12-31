@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { Navbar } from "./components/Navbar";
+import { AuthProvider } from "./features/auth/AuthContext";
 import { useUserPreferences } from "./hooks/useUserPreferences";
 import { HomePage } from "./pages/HomePage";
 
@@ -14,6 +15,7 @@ export function App() {
   const { system, setSystem, source, locale, setLocale } = useUserPreferences();
 
   return (
+    <AuthProvider>
     <BrowserRouter>
       <div className="flex min-h-screen flex-col text-slate-100">
         <Navbar
@@ -49,6 +51,7 @@ export function App() {
 
       </div>
     </BrowserRouter>
+    </AuthProvider>
   );
 }
 
