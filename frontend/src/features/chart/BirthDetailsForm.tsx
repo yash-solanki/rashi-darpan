@@ -36,6 +36,7 @@ export function BirthDetailsForm({
   // Typing a new place clears them so a chart never uses the old city.
   const [placeConfirmed, setPlaceConfirmed] = useState(true);
   const userTypedPlaceRef = useRef(false);
+  const placeFieldRef = useRef<HTMLDivElement>(null);
 
   // Debounce city autocomplete by 250ms only when the user edits the place input.
   useEffect(() => {
@@ -73,6 +74,19 @@ export function BirthDetailsForm({
     };
   }, [placeQuery]);
 
+  // Close suggestions on outside tap so they never cover other controls.
+  // Suggestion rows use mousedown, so picking one still works first.
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (!placeFieldRef.current?.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [dropdownOpen]);
+
   function selectCity(city: CityDto) {
     userTypedPlaceRef.current = false;
     const label = city.state
@@ -88,6 +102,10 @@ export function BirthDetailsForm({
   }
 
   function handleCityKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      setDropdownOpen(false);
+      return;
+    }
     if (!dropdownOpen || suggestions.length === 0) {
       return;
     }
@@ -100,8 +118,6 @@ export function BirthDetailsForm({
     } else if (event.key === "Enter" && activeIndex >= 0) {
       event.preventDefault();
       selectCity(suggestions[activeIndex]);
-    } else if (event.key === "Escape") {
-      setDropdownOpen(false);
     }
   }
 
@@ -212,7 +228,7 @@ export function BirthDetailsForm({
           {t("form.timeHint")}
         </p>
 
-        <div className="relative">
+        <div className="relative" ref={placeFieldRef}>
           <label htmlFor="birth-place" className="block text-xs font-medium text-slate-300">
             {t("form.cityLabel")}
           </label>
@@ -233,9 +249,6 @@ export function BirthDetailsForm({
               setLongitude("");
             }}
             onKeyDown={handleCityKeyDown}
-            onBlur={() => {
-              window.setTimeout(() => setDropdownOpen(false), 150);
-            }}
             placeholder={t("form.cityPlaceholder")}
             className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
           />
@@ -293,7 +306,7 @@ export function BirthDetailsForm({
         <div>
           <button
             type="button"
-            onClick={() => setShowManualCoords((prev) => !prev)}
+            onClick={() => { setDropdownOpen(false); setShowManualCoords((prev) => !prev); }}
             className="text-xs font-medium text-gold-300/90 underline-offset-2 hover:text-gold-200 hover:underline"
           >
             {t("form.manualCoordsToggle")}{latitude && longitude ? ` (${latitude}, ${longitude})` : ""}
