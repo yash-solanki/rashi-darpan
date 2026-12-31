@@ -8,6 +8,7 @@ import { BirthDetailsForm } from "../features/chart/BirthDetailsForm";
 import { ProfileBar } from "../features/profiles/ProfileBar";
 import type { KundliDetails, KundliProfile } from "../features/profiles/profileStore";
 import { ChartResultCard } from "../features/chart/ChartResultCard";
+import { AdSlot } from "../components/AdSlot";
 import { usePageMeta } from "../hooks/usePageMeta";
 import type {
   AstrologySystem,
@@ -186,6 +187,7 @@ export function HomePage({ system, locale }: HomePageProps) {
         </div>
       </div>
 
+      <AdSlot placement="home-results" />
     </div>
   );
 }

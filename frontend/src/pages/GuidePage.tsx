@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { fetchSignGuide } from "../api/client";
+import { AdSlot } from "../components/AdSlot";
 import { usePageMeta } from "../hooks/usePageMeta";
 import type { AstrologySystem, LocaleCode, SignGuideResponse } from "../types/astro";
 
@@ -165,6 +166,8 @@ export function GuidePage({ locale }: GuidePageProps) {
           ))}
         </div>
       </section>
+
+      <AdSlot placement="guide" />
     </div>
   );
 }

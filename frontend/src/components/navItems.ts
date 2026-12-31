@@ -15,5 +15,6 @@ export function buildNavItems(system: AstrologySystem): NavItem[] {
     { key: "matching", labelKey: "app.navMatching", to: "/matching" },
     { key: "guides", labelKey: "app.navGuides", to: `/guides/${system}/aries` },
     { key: "myKundlis", labelKey: "app.navMyKundlis", to: "/#my-kundlis" },
+    { key: "about", labelKey: "app.navAbout", to: "/about" },
   ];
 }

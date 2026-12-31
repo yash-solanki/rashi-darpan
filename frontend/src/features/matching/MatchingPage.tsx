@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AdSlot } from "../../components/AdSlot";
 import { matchKundli } from "../../api/client";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import type {
@@ -90,6 +91,7 @@ export function MatchingPage({ locale }: { locale: LocaleCode }) {
       </div>
 
       {result && <MatchResult result={result} />}
+      {result && <AdSlot placement="matching-result" />}
       <p className="mx-auto max-w-2xl text-center text-xs leading-relaxed text-slate-500">
         {t("matching.disclaimer")}
       </p>
