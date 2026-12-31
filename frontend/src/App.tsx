@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { useUserPreferences } from "./hooks/useUserPreferences";
@@ -9,6 +10,7 @@ import { HomePage } from "./pages/HomePage";
 
 // Lazy-load secondary SEO guide routes to keep the initial calculator bundle lean.
 const GuidePage = lazy(() => import("./pages/GuidePage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
 const MatchingPage = lazy(() =>
   import("./features/matching/MatchingPage").then((m) => ({ default: m.MatchingPage }))
 );
@@ -40,6 +42,7 @@ export function App() {
             <Routes>
               <Route path="/" element={<HomePage system={system} locale={locale} />} />
               <Route path="/matching" element={<MatchingPage locale={locale} />} />
+              <Route path="/about" element={<AboutPage />} />
               <Route
                 path="/guides"
                 element={<Navigate to={`/guides/${system}/aries`} replace />}
@@ -52,6 +55,7 @@ export function App() {
             </Routes>
           </Suspense>
         </main>
+        <Footer />
 
       </div>
     </BrowserRouter>
