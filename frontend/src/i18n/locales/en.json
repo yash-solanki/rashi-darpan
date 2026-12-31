@@ -2,11 +2,13 @@
   "app": {
     "title": "Rashi Darpan",
     "subtitle": "Dual-System Swiss Ephemeris Astrology",
-    "footerNote": "Powered by pure-Rust Moshier ephemeris · Open-source AGPL-3.0 · Dual systems computed in one request.",
     "navCalculator": "Birth Chart",
     "navGuides": "Sign Guides",
     "heroTitle": "Your Kundli, Written in the Stars",
-    "heroSubtitle": "Free Vedic & Western birth chart — Lagna, Moon Rashi, Nakshatra and planet positions in Hindi or English."
+    "heroSubtitle": "Free Vedic & Western birth chart — Lagna, Moon Rashi, Nakshatra and planet positions in Hindi or English.",
+    "navMatching": "Kundli Matching",
+    "navMyKundlis": "My Kundlis",
+    "menuLabel": "Menu"
   },
   "seo": {
     "homeTitle": "Rashi Darpan — Vedic & Western Birth Chart",
@@ -48,7 +50,9 @@
     "submit": "Calculate Dual Chart",
     "submitting": "Calculating...",
     "validationError": "Please enter a valid name, birth date/time, place, and coordinates.",
-    "errorGeneric": "Unable to calculate chart. Ensure the backend is running."
+    "errorGeneric": "Unable to calculate chart. Ensure the backend is running.",
+    "cityUnconfirmed": "Select a city from the list, or enter coordinates manually, before calculating.",
+    "cityConfirmed": "Place confirmed: {{place}}"
   },
   "chart": {
     "emptyTitle": "Ready for Dual-System Calculation",
@@ -89,7 +93,9 @@
     "watchOutsLabel": "Watch-Outs",
     "transitsTitle": "Live Planetary Transits Today",
     "transitsObserved": "Observed UTC: {{utc}}",
-    "gocharaHouse": "House {{house}} from Moon"
+    "gocharaHouse": "House {{house}} from Moon",
+    "resolvedPlace": "Place: {{place}} ({{latitude}}, {{longitude}})",
+    "staleNotice": "Details changed — calculate again to update this chart."
   },
   "ai": {
     "badge": "Coming Soon · WIP",
@@ -130,5 +136,41 @@
     "capricorn": "Capricorn",
     "aquarius": "Aquarius",
     "pisces": "Pisces"
+  },
+  "auth": {
+    "login": "Log in",
+    "logout": "Log out",
+    "signup": "Create account",
+    "loginTitle": "Welcome back",
+    "signupTitle": "Create your account",
+    "nameLabel": "Your name",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "browserOnlyNote": "Your account and saved kundlis stay only in this browser on this device. There is no server account and no password recovery, so keep your password safe.",
+    "switchToLogin": "Already have an account? Log in",
+    "switchToSignup": "New here? Create an account",
+    "error": {
+      "exists": "An account with this email already exists in this browser. Log in instead.",
+      "invalid": "Email or password is incorrect.",
+      "weak": "Password must be at least 6 characters."
+    }
+  },
+  "profiles": {
+    "heading": "My Kundlis",
+    "empty": "No saved kundli yet. Fill the birth details below, then save them here.",
+    "loginPrompt": "Log in to save multiple kundlis — for yourself, family or anyone — and switch between them anytime. Saved kundlis stay in this browser.",
+    "labelPlaceholder": "Label (e.g. Mummy)",
+    "save": "Save kundli",
+    "addNew": "Add new",
+    "saveHint": "Fill complete birth details with a confirmed place to save. Saving the same label updates it.",
+    "saved": "Kundli saved in this browser.",
+    "deleteLabel": "Delete {{label}}"
+  },
+  "matching": {
+    "title": "Kundli Matching",
+    "comingSoon": "Coming soon",
+    "body": "Guna milan matching for two kundlis is on its way. Until it is ready, create your free kundli and save it under My Kundlis so matching is one tap later.",
+    "cta": "Make my kundli",
+    "metaTitle": "Kundli Matching — Rashi Darpan"
   }
 }

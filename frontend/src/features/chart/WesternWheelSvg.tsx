@@ -85,7 +85,7 @@ export const WesternWheelSvg = memo(function WesternWheelSvg({
   const mcPos = polarPoint(209, eclipticToSvgRad(western.mcLongitude, asc));
 
   return (
-    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/75 p-4">
+    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
         {t("chart.svgTitleWestern", { houseSystem: western.houseSystem })}
       </h3>

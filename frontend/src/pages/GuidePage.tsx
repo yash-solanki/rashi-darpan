@@ -90,7 +90,7 @@ export function GuidePage({ locale }: GuidePageProps) {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-6 text-sm text-slate-300">
+        <div className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-6 text-sm text-slate-300">
           {t("guides.loading")}
         </div>
       ) : error || !guide ? (
@@ -98,7 +98,7 @@ export function GuidePage({ locale }: GuidePageProps) {
           {error ?? t("guides.error")}
         </div>
       ) : (
-        <article className="space-y-5 rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-6 shadow-lg">
+        <article className="space-y-5 rounded-2xl border border-gold-500/20 bg-cosmic-900 p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 pb-4">
             <div>
               <h2 className="text-lg font-bold text-gold-300">{guide.title}</h2>
@@ -121,7 +121,7 @@ export function GuidePage({ locale }: GuidePageProps) {
           <p className="text-sm leading-relaxed text-slate-200">{guide.summary}</p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/60 p-4">
+            <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
                 {t("chart.strengthsLabel")}
               </h3>
@@ -131,7 +131,7 @@ export function GuidePage({ locale }: GuidePageProps) {
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/60 p-4">
+            <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gold-300">
                 {t("chart.watchOutsLabel")}
               </h3>
@@ -145,7 +145,7 @@ export function GuidePage({ locale }: GuidePageProps) {
         </article>
       )}
 
-      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900/60 p-5">
+      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
           {t("guides.allSignsHeading")}
         </h3>
@@ -157,7 +157,7 @@ export function GuidePage({ locale }: GuidePageProps) {
               className={`rounded-lg border px-3 py-2 text-center text-xs font-medium transition ${
                 key === signKey
                   ? "border-gold-400 bg-gold-500/15 text-gold-200"
-                  : "border-gold-500/20 bg-cosmic-950/70 text-slate-300 hover:border-slate-600 hover:text-white"
+                  : "border-gold-500/20 bg-cosmic-950 text-slate-300 hover:border-slate-600 hover:text-white"
               }`}
             >
               {t(`signs.${key}`)}

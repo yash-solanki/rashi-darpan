@@ -12,14 +12,16 @@ interface ChartResultCardProps {
   system: AstrologySystem;
   locale: LocaleCode;
   chart: CalculateChartResponse | null;
+  resolvedPlace?: string;
+  stale?: boolean;
 }
 
-export function ChartResultCard({ system, locale, chart }: ChartResultCardProps) {
+export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }: ChartResultCardProps) {
   const { t } = useTranslation();
 
   if (!chart) {
     return (
-      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-6 shadow-lg">
+      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 shadow-sm sm:p-6">
         <h2 className="text-lg font-semibold text-white">{t("chart.emptyTitle")}</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
           {t("chart.emptyBody")}
@@ -36,7 +38,13 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
     : chart.transits.westernTransits;
 
   return (
-    <section className="space-y-6 rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-6 shadow-lg">
+    <section className="space-y-6 rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 shadow-sm sm:p-6">
+      {stale && (
+        <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-950/50 px-3 py-2 text-xs text-amber-200">
+          {t("chart.staleNotice")}
+        </p>
+      )}
+
       {/* Header & Timezone Verification Pill */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 pb-4">
         <div>
@@ -50,11 +58,14 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
             >
               {isVedic ? t("chart.activeVedic") : t("chart.activeWestern")}
             </span>
-            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+            <span className="inline-flex items-center max-w-full break-all rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
               {t("chart.tzBadge", { timezone: chart.timezone, utc: chart.birthUtc })}
             </span>
           </div>
           <p className="mt-1.5 text-xs font-medium text-slate-300">{chart.name}</p>
+          {resolvedPlace && (
+            <p className="mt-0.5 text-xs text-gold-300/90">{resolvedPlace}</p>
+          )}
         </div>
         <p className="text-xs text-slate-400">{t("chart.instantSwitchHint")}</p>
       </div>
@@ -103,7 +114,7 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
           )}
         </div>
 
-        <div className="space-y-3 rounded-xl border border-gold-500/20 bg-cosmic-950/60 p-4 lg:col-span-7">
+        <div className="space-y-3 rounded-xl border border-gold-500/20 bg-cosmic-950 p-4 lg:col-span-7">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             {t("chart.insightsTitle")}
           </h3>
@@ -111,7 +122,7 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
             {activeInsights.map((insight, idx) => (
               <article
                 key={`${insight.ruleType}-${idx}`}
-                className="rounded-lg border border-gold-500/20/90 bg-cosmic-900/75 p-3.5"
+                className="rounded-lg border border-gold-500/20/90 bg-cosmic-900 p-3.5"
               >
                 <h4 className="text-xs font-semibold text-gold-300">{insight.title}</h4>
                 <p className="mt-1 text-xs leading-relaxed text-slate-200">{insight.summary}</p>
@@ -137,7 +148,7 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
       <div>
         <h3 className="text-sm font-semibold text-white">{t("chart.tableTitle")}</h3>
         <div className="mt-3 overflow-x-auto rounded-xl border border-gold-500/20">
-          <table className="min-w-full divide-y divide-slate-800 text-left text-xs">
+          <table className="min-w-[560px] divide-y divide-slate-800 text-left text-xs">
             <thead className="bg-cosmic-950 text-slate-400">
               <tr>
                 <th className="px-3 py-2.5 font-medium">{t("chart.columns.planet")}</th>
@@ -150,7 +161,7 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 bg-cosmic-900/40 text-slate-200">
+            <tbody className="divide-y divide-slate-800/70 bg-cosmic-900 text-slate-200">
               {activePlanets.map((planet) => (
                 <tr key={planet.key}>
                   <td className="px-3 py-2 font-medium text-white">{planet.name}</td>
@@ -181,7 +192,7 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
       </div>
 
       {/* Live Current Transits Panel */}
-      <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/60 p-4">
+      <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             {t("chart.transitsTitle")}
@@ -195,7 +206,7 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
           {activeTransits.map((tr) => (
             <div
               key={tr.planetKey}
-              className="rounded-lg border border-gold-500/20/80 bg-cosmic-900/60 p-3 text-xs"
+              className="rounded-lg border border-gold-500/20/80 bg-cosmic-900 p-3 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-white">
@@ -220,7 +231,7 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
 
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/70 p-3.5">
+    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-3.5">
       <p className="text-[11px] text-slate-400">{label}</p>
       <p className="mt-1 text-sm font-semibold text-white">{value}</p>
     </div>
