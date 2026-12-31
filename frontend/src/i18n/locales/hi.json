@@ -92,7 +92,8 @@
     "transitsTitle": "आज का ग्रह गोचर",
     "transitsObserved": "UTC समय: {{utc}}",
     "gocharaHouse": "चंद्र से भाव {{house}}",
-    "resolvedPlace": "स्थान: {{place}} ({{latitude}}, {{longitude}})"
+    "resolvedPlace": "स्थान: {{place}} ({{latitude}}, {{longitude}})",
+    "staleNotice": "विवरण बदल गया है — कुंडली अपडेट करने के लिए फिर गणना करें।"
   },
   "ai": {
     "badge": "जल्द आ रहा है · WIP",

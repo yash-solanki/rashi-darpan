@@ -9,6 +9,7 @@ interface BirthDetailsFormProps {
   loading: boolean;
   error: string | null;
   onSubmit: (payload: CalculateChartRequest) => Promise<void>;
+  onInputsChange?: () => void;
 }
 
 export function BirthDetailsForm({
@@ -16,6 +17,7 @@ export function BirthDetailsForm({
   loading,
   error,
   onSubmit,
+  onInputsChange,
 }: BirthDetailsFormProps) {
   const { t } = useTranslation();
 
@@ -97,6 +99,7 @@ export function BirthDetailsForm({
     setLongitude(city.longitude.toFixed(4));
     setPlaceConfirmed(true);
     setValidationError(null);
+    onInputsChange?.();
     setDropdownOpen(false);
     setActiveIndex(-1);
   }
@@ -180,7 +183,7 @@ export function BirthDetailsForm({
         {t("form.description")}
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} onChange={onInputsChange} className="mt-5 space-y-4">
         <div>
           <label htmlFor="birth-name" className="block text-xs font-medium text-slate-300">
             {t("form.nameLabel")}

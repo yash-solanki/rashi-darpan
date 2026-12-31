@@ -92,7 +92,8 @@
     "transitsTitle": "Live Planetary Transits Today",
     "transitsObserved": "Observed UTC: {{utc}}",
     "gocharaHouse": "House {{house}} from Moon",
-    "resolvedPlace": "Place: {{place}} ({{latitude}}, {{longitude}})"
+    "resolvedPlace": "Place: {{place}} ({{latitude}}, {{longitude}})",
+    "staleNotice": "Details changed — calculate again to update this chart."
   },
   "ai": {
     "badge": "Coming Soon · WIP",

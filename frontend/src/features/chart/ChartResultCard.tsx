@@ -13,9 +13,10 @@ interface ChartResultCardProps {
   locale: LocaleCode;
   chart: CalculateChartResponse | null;
   resolvedPlace?: string;
+  stale?: boolean;
 }
 
-export function ChartResultCard({ system, locale, chart, resolvedPlace }: ChartResultCardProps) {
+export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }: ChartResultCardProps) {
   const { t } = useTranslation();
 
   if (!chart) {
@@ -38,6 +39,12 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace }: ChartR
 
   return (
     <section className="space-y-6 rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-6 shadow-lg">
+      {stale && (
+        <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-950/50 px-3 py-2 text-xs text-amber-200">
+          {t("chart.staleNotice")}
+        </p>
+      )}
+
       {/* Header & Timezone Verification Pill */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 pb-4">
         <div>

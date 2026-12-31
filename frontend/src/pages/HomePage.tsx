@@ -23,7 +23,10 @@ export function HomePage({ system, locale }: HomePageProps) {
   const [lastRequest, setLastRequest] = useState<CalculateChartRequest | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const activeLocaleRef = useRef(locale);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const scrollToResultsRef = useRef(false);
 
   usePageMeta({
     title: t("seo.homeTitle"),
@@ -58,12 +61,23 @@ export function HomePage({ system, locale }: HomePageProps) {
     return () => controller.abort();
   }, [locale, lastRequest, t]);
 
+  // Bring fresh results into view, mainly on mobile stacked layout.
+  // Locale refreshes skip this so toggling language never jumps the page.
+  useEffect(() => {
+    if (chart && scrollToResultsRef.current) {
+      scrollToResultsRef.current = false;
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [chart]);
+
   async function handleCalculate(payload: CalculateChartRequest) {
     setLoading(true);
     setError(null);
     setLastRequest(payload);
     try {
       const response = await calculateDualChart(payload);
+      scrollToResultsRef.current = true;
+      setStale(false);
       setChart(response);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("form.errorGeneric"));
@@ -93,14 +107,16 @@ export function HomePage({ system, locale }: HomePageProps) {
             loading={loading}
             error={error}
             onSubmit={handleCalculate}
+            onInputsChange={() => chart && setStale(true)}
           />
         </div>
 
-        <div className="lg:col-span-8">
+        <div className="scroll-mt-24 lg:col-span-8" ref={resultsRef}>
           <ChartResultCard
             system={system}
             locale={locale}
             chart={chart}
+            stale={stale}
             resolvedPlace={
               lastRequest
                 ? t("chart.resolvedPlace", {
