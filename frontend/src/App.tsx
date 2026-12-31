@@ -47,9 +47,6 @@ export function App() {
           </Suspense>
         </main>
 
-        <footer className="border-t border-gold-500/20 bg-cosmic-950/60 py-4 text-center text-xs text-slate-500">
-          {t("app.footerNote")}
-        </footer>
       </div>
     </BrowserRouter>
   );

@@ -21,12 +21,12 @@ export function BirthDetailsForm({
 }: BirthDetailsFormProps) {
   const { t } = useTranslation();
 
-  const [name, setName] = useState("Aarav");
-  const [dateOfBirth, setDateOfBirth] = useState("1996-12-27");
-  const [timeOfBirth, setTimeOfBirth] = useState("09:30");
-  const [placeQuery, setPlaceQuery] = useState("Ahmedabad, Gujarat, IN");
-  const [latitude, setLatitude] = useState("23.0225");
-  const [longitude, setLongitude] = useState("72.5714");
+  const [name, setName] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [timeOfBirth, setTimeOfBirth] = useState("");
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
 
   const [showManualCoords, setShowManualCoords] = useState(false);
   const [suggestions, setSuggestions] = useState<CityDto[]>([]);
@@ -36,7 +36,7 @@ export function BirthDetailsForm({
   const [validationError, setValidationError] = useState<string | null>(null);
   // Coordinates are trusted only after a suggestion pick or manual entry.
   // Typing a new place clears them so a chart never uses the old city.
-  const [placeConfirmed, setPlaceConfirmed] = useState(true);
+  const [placeConfirmed, setPlaceConfirmed] = useState(false);
   const userTypedPlaceRef = useRef(false);
   const placeFieldRef = useRef<HTMLDivElement>(null);
 
@@ -295,15 +295,17 @@ export function BirthDetailsForm({
               )}
             </ul>
           )}
-          <p
-            className={`mt-1 text-[11px] leading-snug ${
-              placeConfirmed ? "text-emerald-300/90" : "text-amber-300"
-            }`}
-          >
-            {placeConfirmed
-              ? t("form.cityConfirmed", { place: placeQuery })
-              : t("form.cityUnconfirmed")}
-          </p>
+          {(placeConfirmed || placeQuery.trim()) && (
+            <p
+              className={`mt-1 text-[11px] leading-snug ${
+                placeConfirmed ? "text-emerald-300/90" : "text-amber-300"
+              }`}
+            >
+              {placeConfirmed
+                ? t("form.cityConfirmed", { place: placeQuery })
+                : t("form.cityUnconfirmed")}
+            </p>
+          )}
         </div>
 
         <div>

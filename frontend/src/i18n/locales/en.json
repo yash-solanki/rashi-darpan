@@ -2,7 +2,6 @@
   "app": {
     "title": "Rashi Darpan",
     "subtitle": "Dual-System Swiss Ephemeris Astrology",
-    "footerNote": "Powered by pure-Rust Moshier ephemeris · Open-source AGPL-3.0 · Dual systems computed in one request.",
     "navCalculator": "Birth Chart",
     "navGuides": "Sign Guides",
     "heroTitle": "Your Kundli, Written in the Stars",
