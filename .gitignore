@@ -18,3 +18,5 @@ frontend/.wrangler/
 Thumbs.db
 .vscode/
 .idea/
+.neon
+node_modules/
