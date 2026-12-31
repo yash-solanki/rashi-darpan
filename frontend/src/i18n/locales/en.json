@@ -18,7 +18,9 @@
     "instagram": "Instagram",
     "youtube": "YouTube",
     "footerTagline": "Your kundli, written in the stars.",
-    "adLabel": "Advertisement"
+    "adLabel": "Advertisement",
+    "navPrivacy": "Privacy Policy",
+    "navTerms": "Terms"
   },
   "seo": {
     "homeTitle": "Rashi Darpan — Vedic & Western Birth Chart",
@@ -253,5 +255,67 @@
       "saturn": "Saturn",
       "mercury": "Mercury"
     }
+  },
+  "legal": {
+    "updated": "Last updated: 31 December 2026",
+    "contact": "Questions? Contact us at",
+    "privacyTitle": "Privacy Policy",
+    "privacyMetaTitle": "Privacy Policy — Rashi Darpan",
+    "privacyIntro": "This policy explains what information Rashi Darpan uses when you calculate a kundli or match two kundlis, and what stays only in your browser.",
+    "privacySections": [
+      {
+        "heading": "Birth details you enter",
+        "body": "When you calculate a chart or kundli matching, the name, date, time and place of birth you enter are sent to our server only to compute the chart. The server also saves a chart snapshot in its database — name, birth time in UTC, timezone, latitude/longitude and the calculated chart — so results can be kept consistent. We do not sell this information."
+      },
+      {
+        "heading": "Login and saved kundlis stay in your browser",
+        "body": "Accounts on this site are browser-only. Your name, email, a hashed form of your password, your login session and your saved kundli profiles are stored in your browser's local storage on your device. They are not sent to or stored on our server, they do not sync to other devices, and clearing your browser site data deletes them. Because there is no server account, we cannot recover a forgotten password."
+      },
+      {
+        "heading": "Cookies and advertising",
+        "body": "We may show advertisements through Google AdSense. Google and its partners may use cookies to serve ads based on your visits to this and other websites. You can opt out of personalised advertising in Google Ads Settings, and control cookies in your browser settings. Until advertising is enabled, ad spaces on the site are empty placeholders."
+      },
+      {
+        "heading": "Third-party services",
+        "body": "The site is hosted on Cloudflare Pages and the calculation server runs on Render with a Neon database. These providers process technical data such as IP address and request logs under their own privacy policies."
+      },
+      {
+        "heading": "Your choices",
+        "body": "You can use the calculator without creating an account. You can delete saved kundlis from the site, log out, or clear your browser site data to remove browser-stored information. To ask about a saved chart snapshot, contact us by email."
+      },
+      {
+        "heading": "Changes to this policy",
+        "body": "If this policy changes, the updated version will be posted on this page with a new date."
+      }
+    ],
+    "termsTitle": "Terms of Use",
+    "termsMetaTitle": "Terms of Use — Rashi Darpan",
+    "termsIntro": "By using Rashi Darpan you agree to these terms. Please read them along with our Privacy Policy.",
+    "termsSections": [
+      {
+        "heading": "Astrology disclaimer",
+        "body": "Kundli, dasha, matching scores and rashifal content on this site are for guidance, learning and self-reflection only. They are not professional, medical, legal, financial or relationship advice, and no result is guaranteed. Please make important life decisions with qualified professionals and your own judgement."
+      },
+      {
+        "heading": "Accuracy of calculations",
+        "body": "Charts use Lahiri ayanamsa for Vedic astrology and Placidus houses for Western astrology. Results depend on the birth date, time and place you enter; a wrong time or place gives a wrong chart. Dasha dates use a 365.25-day year and may differ by a few days from some panchangs. Kundli matching uses standard Ashtakoota tables with common simplifications, and Mangal dosha shown here does not include all cancellation rules."
+      },
+      {
+        "heading": "Browser-only accounts",
+        "body": "Login accounts and saved kundlis exist only in your browser. We cannot recover your password, restore deleted profiles, or transfer them to another device. Keep your own record of important birth details."
+      },
+      {
+        "heading": "Acceptable use",
+        "body": "Do not misuse the site, attempt to break or overload the service, scrape it in a way that harms availability, or enter someone else's personal details without their permission."
+      },
+      {
+        "heading": "Content and availability",
+        "body": "Site content and design belong to Rashi Darpan unless stated otherwise. The service is provided as-is and may change or be unavailable at times without notice."
+      },
+      {
+        "heading": "Changes to these terms",
+        "body": "If these terms change, the updated version will be posted on this page with a new date. Continued use means you accept the updated terms."
+      }
+    ]
   }
 }
