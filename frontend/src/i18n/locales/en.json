@@ -153,7 +153,8 @@
       "exists": "An account with this email already exists in this browser. Log in instead.",
       "invalid": "Email or password is incorrect.",
       "weak": "Password must be at least 6 characters."
-    }
+    },
+    "signupShort": "Sign up"
   },
   "profiles": {
     "heading": "My Kundlis",
@@ -164,7 +165,10 @@
     "addNew": "Add new",
     "saveHint": "Fill complete birth details with a confirmed place to save. Saving the same label updates it.",
     "saved": "Kundli saved in this browser.",
-    "deleteLabel": "Delete {{label}}"
+    "deleteLabel": "Delete {{label}}",
+    "selectLabel": "Saved kundli",
+    "choose": "Choose a saved kundli",
+    "delete": "Delete"
   },
   "matching": {
     "title": "Kundli Matching",

@@ -53,15 +53,32 @@ export function AuthMenu() {
     );
   }
 
+  // Both entry points stay visible so first-time users find sign up.
+  // Opening the dialog preselects the tab they tapped.
+  function openWith(nextMode: "login" | "signup") {
+    setMode(nextMode);
+    setError(null);
+    setOpen(true);
+  }
+
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="min-h-9 rounded-lg bg-gold-gradient px-3 py-1.5 text-xs font-bold text-cosmic-950 hover:brightness-110"
-      >
-        {t("auth.login")}
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => openWith("login")}
+          className="min-h-9 rounded-lg border border-cosmic-600 bg-cosmic-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white"
+        >
+          {t("auth.login")}
+        </button>
+        <button
+          type="button"
+          onClick={() => openWith("signup")}
+          className="min-h-9 rounded-lg bg-gold-gradient px-3 py-1.5 text-xs font-bold text-cosmic-950 hover:brightness-110"
+        >
+          {t("auth.signupShort")}
+        </button>
+      </div>
 
       {open && (
         <div
@@ -81,6 +98,28 @@ export function AuthMenu() {
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
               {t("auth.browserOnlyNote")}
             </p>
+
+            <div role="tablist" className="mt-4 grid grid-cols-2 gap-1 rounded-lg border border-cosmic-600 bg-cosmic-950 p-1">
+              {(["login", "signup"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab}
+                  onClick={() => {
+                    setMode(tab);
+                    setError(null);
+                  }}
+                  className={`min-h-9 rounded-md px-3 py-1.5 text-xs font-bold ${
+                    mode === tab
+                      ? "bg-gold-gradient text-cosmic-950"
+                      : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  {t(tab === "login" ? "auth.login" : "auth.signupShort")}
+                </button>
+              ))}
+            </div>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-3">
               {mode === "signup" && (
@@ -140,17 +179,6 @@ export function AuthMenu() {
                 {t(mode === "signup" ? "auth.signup" : "auth.login")}
               </button>
             </form>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMode(mode === "signup" ? "login" : "signup");
-                setError(null);
-              }}
-              className="mt-3 w-full text-center text-xs font-medium text-gold-300 hover:text-gold-200"
-            >
-              {t(mode === "signup" ? "auth.switchToLogin" : "auth.switchToSignup")}
-            </button>
           </section>
         </div>
       )}
