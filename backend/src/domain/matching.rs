@@ -20,6 +20,10 @@ pub struct MatchResult {
     pub total: f64,
     pub max: f64,
     pub kootas: Vec<KootaScore>,
+    // Zero Nadi/Bhakoot are traditionally flagged as doshas on their own,
+    // even when the total score looks acceptable.
+    pub nadi_dosha: bool,
+    pub bhakoot_dosha: bool,
 }
 
 const SIGN_LORDS: [&str; 12] = [
@@ -219,9 +223,18 @@ pub fn ashtakoota(boy: MoonProfile, girl: MoonProfile) -> MatchResult {
             max: 8.0,
         },
     ];
+    let score_of = |key: &str| {
+        kootas
+            .iter()
+            .find(|k| k.key == key)
+            .map(|k| k.obtained)
+            .unwrap_or(0.0)
+    };
     MatchResult {
         total: kootas.iter().map(|k| k.obtained).sum(),
         max: 36.0,
+        nadi_dosha: score_of("nadi") == 0.0,
+        bhakoot_dosha: score_of("bhakoot") == 0.0,
         kootas,
     }
 }
@@ -248,6 +261,7 @@ mod tests {
         let r = ashtakoota(profile(0, 0), profile(0, 0));
         let nadi = r.kootas.iter().find(|k| k.key == "nadi").unwrap();
         assert_eq!(nadi.obtained, 0.0);
+        assert!(r.nadi_dosha);
         assert!(r.total <= 36.0);
     }
 

@@ -131,6 +131,45 @@ fn antardashas(
     out
 }
 
+/// A dasha period active on a given date, for compact summaries.
+/// Dates are ISO strings, so lexicographic comparison is chronological.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CurrentDasha {
+    pub mahadasha_lord: &'static str,
+    pub mahadasha_start: String,
+    pub mahadasha_end: String,
+    pub antardasha_lord: Option<&'static str>,
+    pub antardasha_start: Option<String>,
+    pub antardasha_end: Option<String>,
+}
+
+/// Find the mahadasha/antardasha containing `today` (YYYY-MM-DD).
+/// Returns None before birth or after the 120-year cycle ends.
+pub fn current_dasha(dasha: &VimshottariDasha, today: &str) -> Option<CurrentDasha> {
+    let maha = dasha
+        .periods
+        .iter()
+        .find(|p| p.start.as_str() <= today && today < p.end.as_str())?;
+    let antar = maha
+        .antardashas
+        .iter()
+        .find(|a| a.start.as_str() <= today && today < a.end.as_str());
+    Some(CurrentDasha {
+        mahadasha_lord: maha.lord,
+        mahadasha_start: maha.start.clone(),
+        mahadasha_end: maha.end.clone(),
+        antardasha_lord: antar.map(|a| a.lord),
+        antardasha_start: antar.map(|a| a.start.clone()),
+        antardasha_end: antar.map(|a| a.end.clone()),
+    })
+}
+
+/// Format days since the Unix epoch as YYYY-MM-DD.
+/// Lets callers pass "today" in without a date dependency in the domain.
+pub fn date_from_unix_days(days: i64) -> String {
+    format_date(days)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,5 +192,15 @@ mod tests {
         assert_eq!(d.starting_lord, "ketu");
         assert_eq!(d.periods.len(), 9);
         assert_eq!(d.periods[1].antardashas.len(), 9);
+    }
+
+    #[test]
+    fn current_dasha_finds_active_periods() {
+        let d = vimshottari("1995-08-15", 340.0).unwrap();
+        let cur = current_dasha(&d, "2026-12-31").unwrap();
+        assert!(cur.mahadasha_start.as_str() <= "2026-12-31");
+        assert!(cur.antardasha_lord.is_some());
+        assert!(current_dasha(&d, "1990-01-01").is_none());
+        assert_eq!(date_from_unix_days(0), "1970-01-01");
     }
 }
