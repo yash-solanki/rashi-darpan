@@ -94,19 +94,36 @@ impl CityRepository for PostgresCityRepository {
         .await;
 
         match rows {
-            Ok(records) if !records.is_empty() => Ok(records
-                .into_iter()
-                .map(|r| City {
-                    name: r.get("name"),
-                    ascii_name: r.get("ascii_name"),
-                    state: r.get("admin1_name"),
-                    country_code: r.get::<String, _>("country_code").trim().to_string(),
-                    latitude: r.get("latitude"),
-                    longitude: r.get("longitude"),
-                    population: r.get("population"),
-                    timezone: r.get("timezone"),
-                })
-                .collect()),
+            Ok(records) if !records.is_empty() => {
+                let mut cities: Vec<City> = records
+                    .into_iter()
+                    .map(|r| City {
+                        name: r.get("name"),
+                        ascii_name: r.get("ascii_name"),
+                        state: r.get("admin1_name"),
+                        country_code: r.get::<String, _>("country_code").trim().to_string(),
+                        latitude: r.get("latitude"),
+                        longitude: r.get("longitude"),
+                        population: r.get("population"),
+                        timezone: r.get("timezone"),
+                    })
+                    .collect();
+                // Fill remaining slots from embedded towns so a partial DB import
+                // can never hide small birthplaces the fallback already knows.
+                if cities.len() < limit {
+                    let fallback = self.fallback.search_cities(query, limit).await?;
+                    for city in fallback {
+                        let duplicate = cities.iter().any(|c| {
+                            c.name.eq_ignore_ascii_case(&city.name)
+                                && c.state.eq_ignore_ascii_case(&city.state)
+                        });
+                        if !duplicate && cities.len() < limit {
+                            cities.push(city);
+                        }
+                    }
+                }
+                Ok(cities)
+            }
             Ok(_) => self.fallback.search_cities(query, limit).await,
             Err(err) => {
                 warn!(error = %err, "Postgres city search failed; serving seed fallback");

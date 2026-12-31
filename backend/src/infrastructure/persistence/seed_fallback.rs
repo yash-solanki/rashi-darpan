@@ -10,6 +10,7 @@ use crate::domain::entities::{
 use crate::domain::errors::DomainError;
 use crate::domain::ports::{ChartRepository, CityRepository, InsightLookup, RuleRepository};
 
+use super::india_cities::india_cities;
 use super::seed_cities::SEED_CITIES;
 use super::seed_rules::{build_nakshatra_insight, build_sign_guide, build_sign_insight};
 
@@ -30,15 +31,20 @@ impl CityRepository for SeedFallbackRepository {
             return Ok(Vec::new());
         }
 
-        let mut matches: Vec<(u8, i64, City)> = SEED_CITIES
+        // Search curated global seeds plus the embedded India towns together.
+        // This keeps small Indian birthplaces findable before any DB import runs.
+        let candidates = SEED_CITIES
             .iter()
-            .filter_map(|c| {
-                let name_lc = c.name.to_ascii_lowercase();
-                let state_lc = c.state.to_ascii_lowercase();
+            .map(|c| c.to_city())
+            .chain(india_cities().iter().map(|c| c.to_city()));
+        let mut matches: Vec<(u8, i64, City)> = candidates
+            .filter_map(|city| {
+                let name_lc = city.name.to_ascii_lowercase();
+                let state_lc = city.state.to_ascii_lowercase();
                 if name_lc.starts_with(&needle) {
-                    Some((0, c.population, c.to_city()))
+                    Some((0, city.population, city))
                 } else if name_lc.contains(&needle) || state_lc.contains(&needle) {
-                    Some((1, c.population, c.to_city()))
+                    Some((1, city.population, city))
                 } else {
                     None
                 }
@@ -47,7 +53,21 @@ impl CityRepository for SeedFallbackRepository {
 
         // Rank prefix matches ahead of substring matches, then break ties by population.
         matches.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)));
-        Ok(matches.into_iter().take(limit).map(|(_, _, c)| c).collect())
+        // Drop duplicates (same town in both datasets), keeping the best-ranked row.
+        let mut seen = std::collections::HashSet::new();
+        let results = matches
+            .into_iter()
+            .filter(|(_, _, c)| {
+                seen.insert(format!(
+                    "{}|{}",
+                    c.name.to_ascii_lowercase(),
+                    c.state.to_ascii_lowercase()
+                ))
+            })
+            .take(limit)
+            .map(|(_, _, c)| c)
+            .collect();
+        Ok(results)
     }
 }
 

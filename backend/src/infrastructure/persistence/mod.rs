@@ -1,3 +1,4 @@
+pub mod india_cities;
 pub mod postgres;
 pub mod seed_cities;
 pub mod seed_fallback;

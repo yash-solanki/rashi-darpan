@@ -61,7 +61,7 @@ npm run build
 1. **Database — Neon Serverless Postgres (Free Tier)**
    - Create a Neon project and copy the pooled connection string (`?sslmode=require`).
    - Run migrations: `sqlx migrate run --source backend/migrations` (or apply [0001_init.sql](backend/migrations/0001_init.sql)).
-   - Optional: load all 140k+ global cities from GeoNames `cities1000.txt` using [import_geonames.sql](backend/scripts/import_geonames.sql):
+   - Indian towns (7,335, GeoNames cities500 extract in `backend/data/india_cities.tsv`) work out of the box with no import. Optional: load all global cities from GeoNames `cities500.txt` using [import_geonames.sql](backend/scripts/import_geonames.sql):
      ```bash
      psql "$DATABASE_URL" -v geonames_file="/path/to/cities1000.txt" -f backend/scripts/import_geonames.sql
      ```
