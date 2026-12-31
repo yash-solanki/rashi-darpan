@@ -5,7 +5,10 @@
     "navCalculator": "Birth Chart",
     "navGuides": "Sign Guides",
     "heroTitle": "Your Kundli, Written in the Stars",
-    "heroSubtitle": "Free Vedic & Western birth chart — Lagna, Moon Rashi, Nakshatra and planet positions in Hindi or English."
+    "heroSubtitle": "Free Vedic & Western birth chart — Lagna, Moon Rashi, Nakshatra and planet positions in Hindi or English.",
+    "navMatching": "Kundli Matching",
+    "navMyKundlis": "My Kundlis",
+    "menuLabel": "Menu"
   },
   "seo": {
     "homeTitle": "Rashi Darpan — Vedic & Western Birth Chart",
@@ -162,5 +165,12 @@
     "saveHint": "Fill complete birth details with a confirmed place to save. Saving the same label updates it.",
     "saved": "Kundli saved in this browser.",
     "deleteLabel": "Delete {{label}}"
+  },
+  "matching": {
+    "title": "Kundli Matching",
+    "comingSoon": "Coming soon",
+    "body": "Guna milan matching for two kundlis is on its way. Until it is ready, create your free kundli and save it under My Kundlis so matching is one tap later.",
+    "cta": "Make my kundli",
+    "metaTitle": "Kundli Matching — Rashi Darpan"
   }
 }

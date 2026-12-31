@@ -45,7 +45,7 @@ export function AuthMenu() {
         <button
           type="button"
           onClick={logOut}
-          className="rounded-lg border border-cosmic-600 bg-cosmic-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+          className="min-h-9 rounded-lg border border-cosmic-600 bg-cosmic-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
         >
           {t("auth.logout")}
         </button>
@@ -58,7 +58,7 @@ export function AuthMenu() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-lg bg-gold-gradient px-3 py-1.5 text-xs font-bold text-cosmic-950 hover:brightness-110"
+        className="min-h-9 rounded-lg bg-gold-gradient px-3 py-1.5 text-xs font-bold text-cosmic-950 hover:brightness-110"
       >
         {t("auth.login")}
       </button>

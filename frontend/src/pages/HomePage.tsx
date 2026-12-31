@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { calculateDualChart } from "../api/client";
@@ -32,6 +33,7 @@ export function HomePage({ system, locale }: HomePageProps) {
   const [currentDetails, setCurrentDetails] = useState<KundliDetails | null>(null);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const { user } = useAuth();
+  const { hash } = useLocation();
   const activeLocaleRef = useRef(locale);
   const resultsRef = useRef<HTMLDivElement>(null);
   const scrollToResultsRef = useRef(false);
@@ -82,6 +84,13 @@ export function HomePage({ system, locale }: HomePageProps) {
     setCurrentDetails(details);
   }, []);
 
+  // Menu "My Kundlis" lands on the saved-profiles section.
+  useEffect(() => {
+    if (hash === "#my-kundlis") {
+      document.getElementById("my-kundlis")?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [hash]);
+
   // Logging out clears the active profile marker, not the visible chart.
   useEffect(() => {
     if (!user) setActiveProfileId(null);
@@ -125,7 +134,7 @@ export function HomePage({ system, locale }: HomePageProps) {
     <div className="space-y-6">
       {/* Brand hero echoes the channel banner so visitors recognise Rashi Darpan.
           Text stays in i18n so Hindi users get the same welcome. */}
-      <section className="rounded-3xl border border-gold-500/25 bg-cosmic-900 px-6 py-8 text-center shadow-card">
+      <section className="rounded-3xl border border-gold-500/25 bg-cosmic-900 px-4 py-6 sm:px-6 sm:py-8 text-center shadow-card">
         <p className="text-gold-400" aria-hidden="true">☉ ✦ ☽</p>
         <h1 className="mt-2 font-display text-3xl font-bold text-gold-200 sm:text-4xl">
           {t("app.heroTitle")}

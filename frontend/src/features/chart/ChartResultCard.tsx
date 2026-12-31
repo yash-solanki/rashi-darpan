@@ -21,7 +21,7 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
 
   if (!chart) {
     return (
-      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-6 shadow-sm">
+      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 shadow-sm sm:p-6">
         <h2 className="text-lg font-semibold text-white">{t("chart.emptyTitle")}</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
           {t("chart.emptyBody")}
@@ -38,7 +38,7 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
     : chart.transits.westernTransits;
 
   return (
-    <section className="space-y-6 rounded-2xl border border-gold-500/20 bg-cosmic-900 p-6 shadow-sm">
+    <section className="space-y-6 rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 shadow-sm sm:p-6">
       {stale && (
         <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-950/50 px-3 py-2 text-xs text-amber-200">
           {t("chart.staleNotice")}
@@ -58,7 +58,7 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
             >
               {isVedic ? t("chart.activeVedic") : t("chart.activeWestern")}
             </span>
-            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+            <span className="inline-flex items-center max-w-full break-all rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
               {t("chart.tzBadge", { timezone: chart.timezone, utc: chart.birthUtc })}
             </span>
           </div>
@@ -148,7 +148,7 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
       <div>
         <h3 className="text-sm font-semibold text-white">{t("chart.tableTitle")}</h3>
         <div className="mt-3 overflow-x-auto rounded-xl border border-gold-500/20">
-          <table className="min-w-full divide-y divide-slate-800 text-left text-xs">
+          <table className="min-w-[560px] divide-y divide-slate-800 text-left text-xs">
             <thead className="bg-cosmic-950 text-slate-400">
               <tr>
                 <th className="px-3 py-2.5 font-medium">{t("chart.columns.planet")}</th>

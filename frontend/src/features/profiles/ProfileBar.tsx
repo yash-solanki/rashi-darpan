@@ -33,7 +33,7 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
 
   if (!user) {
     return (
-      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 text-xs leading-relaxed text-slate-400">
+      <section id="my-kundlis" className="scroll-mt-24 rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 text-xs leading-relaxed text-slate-400">
         {t("profiles.loginPrompt")}
       </section>
     );
@@ -53,7 +53,7 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
   }
 
   return (
-    <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4">
+    <section id="my-kundlis" className="scroll-mt-24 rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4">
       <h2 className="text-sm font-semibold text-white">{t("profiles.heading")}</h2>
 
       {profiles.length === 0 ? (
@@ -68,7 +68,7 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
                 type="button"
                 onClick={() => onLoad(profile)}
                 aria-pressed={profile.id === activeId}
-                className={`rounded-l-lg px-3 py-1.5 text-xs font-medium ${
+                className={`min-h-9 rounded-l-lg px-3 py-1.5 text-xs font-medium ${
                   profile.id === activeId
                     ? "bg-gold-gradient font-bold text-cosmic-950"
                     : "bg-cosmic-800 text-slate-200 hover:text-white"
@@ -80,7 +80,7 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
                 type="button"
                 onClick={() => handleDelete(profile)}
                 aria-label={t("profiles.deleteLabel", { label: profile.label })}
-                className="rounded-r-lg bg-cosmic-800 px-2 py-1.5 text-xs text-slate-400 hover:text-rose-300"
+                className="min-h-9 min-w-9 rounded-r-lg bg-cosmic-800 px-2 py-1.5 text-xs text-slate-400 hover:text-rose-300"
               >
                 ×
               </button>

@@ -9,6 +9,9 @@ import { HomePage } from "./pages/HomePage";
 
 // Lazy-load secondary SEO guide routes to keep the initial calculator bundle lean.
 const GuidePage = lazy(() => import("./pages/GuidePage"));
+const MatchingPage = lazy(() =>
+  import("./features/matching/MatchingPage").then((m) => ({ default: m.MatchingPage }))
+);
 
 export function App() {
   const { t } = useTranslation();
@@ -36,6 +39,7 @@ export function App() {
           >
             <Routes>
               <Route path="/" element={<HomePage system={system} locale={locale} />} />
+              <Route path="/matching" element={<MatchingPage />} />
               <Route
                 path="/guides"
                 element={<Navigate to={`/guides/${system}/aries`} replace />}
