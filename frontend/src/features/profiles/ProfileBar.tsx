@@ -61,32 +61,42 @@ export function ProfileBar({ currentDetails, activeId, onLoad, onNew }: ProfileB
           {t("profiles.empty")}
         </p>
       ) : (
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {profiles.map((profile) => (
-            <li key={profile.id} className="flex items-center">
-              <button
-                type="button"
-                onClick={() => onLoad(profile)}
-                aria-pressed={profile.id === activeId}
-                className={`min-h-9 rounded-l-lg px-3 py-1.5 text-xs font-medium ${
-                  profile.id === activeId
-                    ? "bg-gold-gradient font-bold text-cosmic-950"
-                    : "bg-cosmic-800 text-slate-200 hover:text-white"
-                }`}
-              >
-                {profile.label}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(profile)}
-                aria-label={t("profiles.deleteLabel", { label: profile.label })}
-                className="min-h-9 min-w-9 rounded-r-lg bg-cosmic-800 px-2 py-1.5 text-xs text-slate-400 hover:text-rose-300"
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3">
+          <label htmlFor="saved-kundli" className="block text-xs font-medium text-slate-300">
+            {t("profiles.selectLabel")}
+          </label>
+          <div className="mt-1 flex gap-2">
+            <select
+              id="saved-kundli"
+              value={activeId ?? ""}
+              onChange={(e) => {
+                const profile = profiles.find((p) => p.id === e.target.value);
+                if (profile) onLoad(profile);
+              }}
+              className="min-h-10 min-w-0 flex-1 rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white focus:border-gold-400 focus:outline-none"
+            >
+              <option value="" disabled>
+                {t("profiles.choose")}
+              </option>
+              {profiles.map((profile) => (
+                <option key={profile.id} value={profile.id}>
+                  {profile.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!activeId}
+              onClick={() => {
+                const profile = profiles.find((p) => p.id === activeId);
+                if (profile) handleDelete(profile);
+              }}
+              className="min-h-10 rounded-lg border border-cosmic-600 bg-cosmic-800 px-3 py-2 text-xs font-medium text-slate-200 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {t("profiles.delete")}
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="mt-3 flex gap-2">
