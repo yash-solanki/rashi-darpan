@@ -1,0 +1,132 @@
+{
+  "app": {
+    "title": "राशि दर्पण",
+    "subtitle": "द्वि-पद्धति स्विस एफेमेरिस ज्योतिष",
+    "footerNote": "शुद्ध-रस्ट मोशियर एफेमेरिस द्वारा संचालित · ओपन-सोर्स AGPL-3.0 · एक ही अनुरोध में दोनों पद्धतियां।",
+    "navCalculator": "जन्म कुंडली",
+    "navGuides": "राशि मार्गदर्शिका"
+  },
+  "seo": {
+    "homeTitle": "राशि दर्पण — वैदिक एवं पाश्चात्य जन्म कुंडली",
+    "homeDescription": "चंद्र-आधारित वैदिक (निरयण लाहिड़ी) कुंडली और सूर्य-आधारित पाश्चात्य (सायन प्लेसिडस) चार्ट तथा आज का गोचर हिंदी व अंग्रेज़ी में प्राप्त करें।",
+    "guideTitle": "{{title}} — राशि दर्पण",
+    "guideDescription": "{{summary}}"
+  },
+  "language": {
+    "label": "भाषा",
+    "en": "EN",
+    "hi": "हिंदी"
+  },
+  "system": {
+    "label": "ज्योतिष पद्धति",
+    "vedicLabel": "चंद्र-आधारित (वैदिक)",
+    "westernLabel": "सूर्य-आधारित (पाश्चात्य)",
+    "tooltipAria": "वैदिक और पाश्चात्य राशियों में अंतर क्यों होता है?",
+    "tooltipTitle": "निरयण (वैदिक) बनाम सायन (पाश्चात्य) — ~24° का अंतर",
+    "tooltipBody": "वैदिक ज्योतिष स्थिर नक्षत्र मंडल (लाहिड़ी अयनांश, वर्तमान में ~24° पीछे) पर आधारित है और चंद्र राशि, नक्षत्र तथा लग्न को प्रमुख मानता है। पाश्चात्य ज्योतिष ऋतु विषुव (सायन) पर आधारित है और सूर्य, चंद्र तथा उदीयमान राशि को केंद्र में रखता है।",
+    "sourceGeo": "क्षेत्र के अनुसार",
+    "sourceTz": "टाइमज़ोन के अनुसार",
+    "sourceManual": "सहेजी गई पसंद"
+  },
+  "form": {
+    "heading": "जन्म विवरण",
+    "description": "वैदिक कुंडली, पाश्चात्य चक्र और आज का गोचर एक साथ देखने के लिए जन्म विवरण दर्ज करें।",
+    "nameLabel": "पूरा नाम",
+    "namePlaceholder": "उदा. आरव शर्मा",
+    "dateLabel": "जन्म तिथि",
+    "timeLabel": "जन्म समय",
+    "timeHint": "सटीक लग्न (Ascendant) और भाव गणना के लिए जन्म का सही समय आवश्यक है।",
+    "cityLabel": "जन्म स्थान",
+    "cityPlaceholder": "शहर खोजें (जैसे Ahmedabad, Mumbai, Delhi)...",
+    "citySearching": "शहर खोजे जा रहे हैं...",
+    "cityNoResults": "कोई शहर नहीं मिला। मैन्युअल निर्देशांक दर्ज करें।",
+    "manualCoordsToggle": "अक्षांश/देशांतर स्वयं संपादित करें",
+    "latitudeLabel": "अक्षांश",
+    "longitudeLabel": "देशांतर",
+    "submit": "द्वि-पद्धति कुंडली बनाएं",
+    "submitting": "गणना हो रही है...",
+    "validationError": "कृपया सही नाम, जन्म तिथि/समय, स्थान और निर्देशांक दर्ज करें।",
+    "errorGeneric": "कुंडली की गणना नहीं हो सकी। कृपया बैकएंड सर्वर जांचें।"
+  },
+  "chart": {
+    "emptyTitle": "द्वि-पद्धति गणना के लिए तैयार",
+    "emptyBody": "उत्तर भारतीय कुंडली, पाश्चात्य नेटल व्हील, सटीक ग्रह अंश और आज का गोचर देखने के लिए बाईं ओर जन्म विवरण सबमिट करें।",
+    "activeVedic": "चंद्र-आधारित · वैदिक निरयण (लाहिड़ी)",
+    "activeWestern": "सूर्य-आधारित · पाश्चात्य सायन",
+    "instantSwitchHint": "तुरंत स्विच — कोई अतिरिक्त API कॉल नहीं",
+    "tzBadge": "IANA {{timezone}} · UTC {{utc}}",
+    "vedicSummary": {
+      "lagna": "लग्न (Ascendant)",
+      "moonSign": "चंद्र राशि",
+      "nakshatra": "नक्षत्र व चरण",
+      "padaValue": "{{nakshatra}} · चरण {{pada}}",
+      "ayanamsa": "लाहिड़ी अयनांश"
+    },
+    "westernSummary": {
+      "sunSign": "सूर्य राशि",
+      "moonSign": "चंद्र राशि",
+      "risingSign": "उदीयमान लग्न",
+      "houseSystem": "भाव पद्धति"
+    },
+    "svgTitleVedic": "उत्तर भारतीय लग्न कुंडली (संपूर्ण राशि भाव)",
+    "svgTitleWestern": "पाश्चात्य नेटल व्हील ({{houseSystem}})",
+    "tableTitle": "ग्रह स्थिति तालिका",
+    "columns": {
+      "planet": "ग्रह",
+      "sign": "राशि",
+      "degree": "अंश",
+      "house": "भाव",
+      "retrograde": "गति",
+      "nakshatra": "नक्षत्र"
+    },
+    "retrogradeBadge": "व",
+    "retrogradeYes": "वक्री (R)",
+    "retrogradeNo": "मार्गी",
+    "insightsTitle": "प्रमुख कुंडली विश्लेषण",
+    "strengthsLabel": "सबल पक्ष",
+    "watchOutsLabel": "सावधानियां",
+    "transitsTitle": "आज का ग्रह गोचर",
+    "transitsObserved": "UTC समय: {{utc}}",
+    "gocharaHouse": "चंद्र से भाव {{house}}"
+  },
+  "ai": {
+    "badge": "जल्द आ रहा है · WIP",
+    "title": "एआई ज्योतिषी (AI Astrologer)",
+    "description": "आपकी सटीक जन्म कुंडली और वर्तमान ग्रह गोचर पर आधारित व्यक्तिगत प्रश्नोत्तर सुविधा अभी निर्माणाधीन है।",
+    "sampleHeading": "आगामी प्रश्नोत्तर उदाहरण:",
+    "sample1": "शनि का वर्तमान गोचर मेरे करियर को कैसे प्रभावित करता है?",
+    "sample2": "इस वर्ष मेरा जन्म नक्षत्र किन विषयों को उजागर कर रहा है?",
+    "inputPlaceholder": "कुंडली और गोचर से जुड़ा प्रश्न पूछें (WIP प्रीव्यू निष्क्रिय)...",
+    "askButton": "एआई से पूछें (WIP)",
+    "contractNote": "आरक्षित बैकएंड एंडपॉइंट: POST /api/v1/ai/ask (HTTP 501)।",
+    "verifyContract": "501 कॉन्ट्रैक्ट जांचें",
+    "contractVerified": "सर्वर उत्तर (501): {{message}}",
+    "contractFailed": "बैकएंड /api/v1/ai/ask से संपर्क नहीं हो सका।"
+  },
+  "guides": {
+    "heading": "राशि संदर्भ मार्गदर्शिका",
+    "subheading": "वैदिक (निरयण) और पाश्चात्य (सायन) राशि विवरण।",
+    "element": "तत्व",
+    "rulingPlanet": "स्वामी ग्रह",
+    "switchToVedic": "वैदिक निरयण विवरण देखें",
+    "switchToWestern": "पाश्चात्य सायन विवरण देखें",
+    "allSignsHeading": "सभी 12 राशियां देखें",
+    "backToCalculator": "कुंडली कैलकुलेटर पर वापस जाएं",
+    "loading": "राशि मार्गदर्शिका लोड हो रही है...",
+    "error": "मार्गदर्शिका लोड नहीं हो सकी। कृपया बैकएंड API जांचें।"
+  },
+  "signs": {
+    "aries": "मेष (Aries)",
+    "taurus": "वृषभ (Taurus)",
+    "gemini": "मिथुन (Gemini)",
+    "cancer": "कर्क (Cancer)",
+    "leo": "सिंह (Leo)",
+    "virgo": "कन्या (Virgo)",
+    "libra": "तुला (Libra)",
+    "scorpio": "वृश्चिक (Scorpio)",
+    "sagittarius": "धनु (Sagittarius)",
+    "capricorn": "मकर (Capricorn)",
+    "aquarius": "कुंभ (Aquarius)",
+    "pisces": "मीन (Pisces)"
+  }
+}

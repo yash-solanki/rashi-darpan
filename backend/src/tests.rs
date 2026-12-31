@@ -1,0 +1,275 @@
+//! Comprehensive backend verification suite covering timezone DST, J2000.0 astronomy,
+//! domain math invariants, city search, bilingual insights, and Axum HTTP routes.
+
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use http_body_util::BodyExt;
+use serde_json::Value;
+use tower::ServiceExt;
+
+use crate::build_app_state;
+use crate::domain::entities::{AiQuestion, BirthInput, Locale, ResolvedTime, ZodiacSign};
+use crate::domain::errors::DomainError;
+use crate::domain::math::{nakshatra_and_pada, normalize_longitude, whole_sign_house};
+use crate::domain::ports::{EphemerisEngine, TimezoneResolver};
+use crate::infrastructure::ephemeris::swisseph_adapter::SwissephEphemerisAdapter;
+use crate::infrastructure::geo::tzf_jiff_resolver::TzfJiffResolver;
+use crate::presentation::routes::build_router;
+
+#[tokio::test]
+async fn timezone_ahmedabad_ist_conversion() {
+    let resolver = TzfJiffResolver::new();
+    let resolved = resolver
+        .resolve_birth_time(23.0225, 72.5714, "1990-05-15", "10:30")
+        .await
+        .expect("Ahmedabad timezone should resolve");
+
+    assert_eq!(resolved.timezone, "Asia/Kolkata");
+    assert_eq!(resolved.utc_timestamp, "1990-05-15T05:00:00Z");
+}
+
+#[tokio::test]
+async fn timezone_new_york_summer_edt_vs_winter_est() {
+    let resolver = TzfJiffResolver::new();
+
+    let summer = resolver
+        .resolve_birth_time(40.7128, -74.0060, "2024-07-15", "12:00")
+        .await
+        .expect("New York summer time should resolve");
+    assert_eq!(summer.timezone, "America/New_York");
+    assert_eq!(summer.utc_timestamp, "2024-07-15T16:00:00Z");
+
+    let winter = resolver
+        .resolve_birth_time(40.7128, -74.0060, "2024-01-15", "12:00")
+        .await
+        .expect("New York winter time should resolve");
+    assert_eq!(winter.timezone, "America/New_York");
+    assert_eq!(winter.utc_timestamp, "2024-01-15T17:00:00Z");
+}
+
+#[tokio::test]
+async fn astronomical_accuracy_at_j2000_greenwich() {
+    let engine = SwissephEphemerisAdapter::new();
+    let j2000 = ResolvedTime {
+        timezone: "UTC".to_string(),
+        utc_timestamp: "2000-01-01T12:00:00Z".to_string(),
+        year: 2000,
+        month: 1,
+        day: 1,
+        hour: 12,
+        minute: 0,
+        second: 0.0,
+    };
+    let input = BirthInput {
+        name: "J2000".to_string(),
+        date_of_birth: "2000-01-01".to_string(),
+        time_of_birth: "12:00".to_string(),
+        place_of_birth: "Greenwich".to_string(),
+        latitude: 51.4769,
+        longitude: 0.0,
+        locale: Locale::En,
+    };
+
+    let chart = engine
+        .calculate_dual_chart(&input, &j2000, &j2000)
+        .await
+        .expect("J2000 dual chart should compute");
+
+    let trop_sun = chart
+        .western
+        .planets
+        .iter()
+        .find(|p| p.key == "sun")
+        .expect("tropical Sun present");
+    let sid_sun = chart
+        .vedic
+        .planets
+        .iter()
+        .find(|p| p.key == "sun")
+        .expect("sidereal Sun present");
+
+    assert!(
+        (280.0..=281.0).contains(&trop_sun.longitude),
+        "unexpected tropical Sun longitude: {}",
+        trop_sun.longitude
+    );
+    assert_eq!(trop_sun.sign_key, "capricorn");
+
+    assert!(
+        (23.80..=23.90).contains(&chart.vedic.ayanamsa_degrees),
+        "unexpected Lahiri ayanamsa: {}",
+        chart.vedic.ayanamsa_degrees
+    );
+    assert!(
+        (256.0..=257.2).contains(&sid_sun.longitude),
+        "unexpected sidereal Sun longitude: {}",
+        sid_sun.longitude
+    );
+    assert_eq!(sid_sun.sign_key, "sagittarius");
+
+    let delta = normalize_longitude(trop_sun.longitude - sid_sun.longitude);
+    assert!(
+        (delta - chart.vedic.ayanamsa_degrees).abs() < 0.05,
+        "tropical-sidereal delta {delta} differed from ayanamsa {}",
+        chart.vedic.ayanamsa_degrees
+    );
+
+    // Verify Ketu is strictly opposite Rahu within 0.001 degrees.
+    let rahu = chart
+        .vedic
+        .planets
+        .iter()
+        .find(|p| p.key == "rahu")
+        .expect("Rahu present");
+    let ketu = chart
+        .vedic
+        .planets
+        .iter()
+        .find(|p| p.key == "ketu")
+        .expect("Ketu present");
+    let expected_ketu = (rahu.longitude + 180.0) % 360.0;
+    assert!((ketu.longitude - expected_ketu).abs() < 0.001);
+
+    // Verify Whole Sign houses stay in 1..=12 and match Lagna in House 1.
+    for planet in &chart.vedic.planets {
+        assert!((1..=12).contains(&planet.house));
+        if planet.sign_key == chart.vedic.lagna_key {
+            assert_eq!(planet.house, 1);
+        }
+    }
+}
+
+#[test]
+fn domain_nakshatra_edges_and_whole_sign_invariants() {
+    let (n0, p0) = nakshatra_and_pada(0.0);
+    assert_eq!(n0.key, "ashwini");
+    assert_eq!(p0, 1);
+
+    let (n1, p1) = nakshatra_and_pada(13.34);
+    assert_eq!(n1.key, "bharani");
+    assert_eq!(p1, 1);
+
+    let (n_end, p_end) = nakshatra_and_pada(359.9);
+    assert_eq!(n_end.key, "revati");
+    assert_eq!(p_end, 4);
+
+    // Any planet in the same 30-degree sign as the ascendant must occupy House 1.
+    let asc = 65.4; // Gemini
+    assert_eq!(whole_sign_house(60.1, asc), 1);
+    assert_eq!(whole_sign_house(89.9, asc), 1);
+    assert_eq!(whole_sign_house(90.5, asc), 2);
+    assert_eq!(ZodiacSign::from_key("gemini"), Some(ZodiacSign::Gemini));
+}
+
+#[tokio::test]
+async fn application_city_search_and_bilingual_dual_chart() {
+    let state = build_app_state(None);
+
+    let cities = state
+        .search_cities
+        .execute("Ahm", 8)
+        .await
+        .expect("city search should succeed");
+    assert!(
+        cities.iter().any(|c| c.name == "Ahmedabad"),
+        "expected Ahmedabad in search results"
+    );
+
+    for locale in [Locale::En, Locale::Hi] {
+        let chart = state
+            .calculate_dual_chart
+            .execute(BirthInput {
+                name: "Aarav".to_string(),
+                date_of_birth: "1996-12-27".to_string(),
+                time_of_birth: "09:30".to_string(),
+                place_of_birth: "Ahmedabad, India".to_string(),
+                latitude: 23.0225,
+                longitude: 72.5714,
+                locale,
+            })
+            .await
+            .expect("dual chart should succeed");
+
+        assert!(!chart.vedic.insights.is_empty());
+        assert!(!chart.western.insights.is_empty());
+        assert!(!chart.transits.vedic_transits.is_empty());
+        assert!(!chart.transits.western_transits.is_empty());
+    }
+
+    let ai_err = state
+        .ask_ai_advisor
+        .execute(AiQuestion {
+            chart_id: None,
+            question: "What does Jupiter transit mean?".to_string(),
+            locale: Locale::En,
+        })
+        .await
+        .expect_err("AI advisor should return NotImplementedWip");
+    assert!(matches!(ai_err, DomainError::NotImplementedWip(_)));
+}
+
+#[tokio::test]
+async fn http_router_serves_all_endpoints_correctly() {
+    let app = build_router(build_app_state(None), "http://localhost:5173");
+
+    // 1. Health endpoint
+    let health_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(health_res.status(), StatusCode::OK);
+    let body_bytes = health_res.into_body().collect().await.unwrap().to_bytes();
+    let health_json: Value = serde_json::from_slice(&body_bytes).unwrap();
+    assert_eq!(health_json["database"], "in_memory_fallback");
+
+    // 2. City search endpoint
+    let city_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/cities?q=Ahm&limit=5")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(city_res.status(), StatusCode::OK);
+    let city_bytes = city_res.into_body().collect().await.unwrap().to_bytes();
+    let city_json: Value = serde_json::from_slice(&city_bytes).unwrap();
+    assert_eq!(city_json["cities"][0]["name"], "Ahmedabad");
+
+    // 3. Guides endpoint
+    let guide_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/guides/vedic/aries?locale=hi")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(guide_res.status(), StatusCode::OK);
+
+    // 4. AI WIP endpoint -> HTTP 501
+    let ai_res = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/ai/ask")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"question":"Career outlook?","locale":"en"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ai_res.status(), StatusCode::NOT_IMPLEMENTED);
+}

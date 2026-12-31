@@ -1,0 +1,132 @@
+{
+  "app": {
+    "title": "Rashi Darpan",
+    "subtitle": "Dual-System Swiss Ephemeris Astrology",
+    "footerNote": "Powered by pure-Rust Moshier ephemeris · Open-source AGPL-3.0 · Dual systems computed in one request.",
+    "navCalculator": "Birth Chart",
+    "navGuides": "Sign Guides"
+  },
+  "seo": {
+    "homeTitle": "Rashi Darpan — Vedic & Western Birth Chart",
+    "homeDescription": "Calculate both Moon-based Vedic (Sidereal Lahiri) Kundli and Sun-based Western (Tropical Placidus) natal charts with live transits in English and Hindi.",
+    "guideTitle": "{{title}} — Rashi Darpan",
+    "guideDescription": "{{summary}}"
+  },
+  "language": {
+    "label": "Language",
+    "en": "EN",
+    "hi": "हिंदी"
+  },
+  "system": {
+    "label": "Astrology System",
+    "vedicLabel": "Moon-Based (Vedic)",
+    "westernLabel": "Sun-Based (Western)",
+    "tooltipAria": "Why do Vedic and Western signs differ?",
+    "tooltipTitle": "Sidereal (Vedic) vs. Tropical (Western) — ~24° Offset",
+    "tooltipBody": "Vedic astrology (Jyotish) aligns with the fixed constellations (Sidereal Lahiri Ayanamsha, currently ~24° behind the equinox) and centers your Moon Rashi, Nakshatra, and Lagna. Western astrology aligns with the seasonal equinoxes (Tropical) and centers your Sun, Moon, and Rising signs.",
+    "sourceGeo": "Region default",
+    "sourceTz": "Timezone default",
+    "sourceManual": "Saved preference"
+  },
+  "form": {
+    "heading": "Birth Details",
+    "description": "Enter your birth details once to compute Vedic Kundli, Western Natal Wheel, and today's transits together.",
+    "nameLabel": "Full Name",
+    "namePlaceholder": "e.g. Aarav Sharma",
+    "dateLabel": "Date of Birth",
+    "timeLabel": "Time of Birth",
+    "timeHint": "Exact birth time is needed to calculate Lagna (Ascendant) and Rising Sign accurately.",
+    "cityLabel": "Place of Birth",
+    "cityPlaceholder": "Search city (e.g. Ahmedabad, Mumbai, London)...",
+    "citySearching": "Searching cities...",
+    "cityNoResults": "No matching cities found. Try manual coordinates.",
+    "manualCoordsToggle": "Edit coordinates manually",
+    "latitudeLabel": "Latitude",
+    "longitudeLabel": "Longitude",
+    "submit": "Calculate Dual Chart",
+    "submitting": "Calculating...",
+    "validationError": "Please enter a valid name, birth date/time, place, and coordinates.",
+    "errorGeneric": "Unable to calculate chart. Ensure the backend is running."
+  },
+  "chart": {
+    "emptyTitle": "Ready for Dual-System Calculation",
+    "emptyBody": "Submit birth details on the left to inspect your North Indian Kundli, Western Natal Wheel, exact planetary degrees, and live transits.",
+    "activeVedic": "Moon-Based · Vedic Sidereal (Lahiri)",
+    "activeWestern": "Sun-Based · Western Tropical",
+    "instantSwitchHint": "Instant switch — zero extra API calls",
+    "tzBadge": "IANA {{timezone}} · UTC {{utc}}",
+    "vedicSummary": {
+      "lagna": "Lagna (Ascendant)",
+      "moonSign": "Moon Sign (Rashi)",
+      "nakshatra": "Nakshatra & Pada",
+      "padaValue": "{{nakshatra}} · Pada {{pada}}",
+      "ayanamsa": "Lahiri Ayanamsha"
+    },
+    "westernSummary": {
+      "sunSign": "Sun Sign",
+      "moonSign": "Moon Sign",
+      "risingSign": "Rising Sign",
+      "houseSystem": "House System"
+    },
+    "svgTitleVedic": "North Indian Kundli (Whole Sign)",
+    "svgTitleWestern": "Western Natal Wheel ({{houseSystem}})",
+    "tableTitle": "Planetary Positions",
+    "columns": {
+      "planet": "Planet",
+      "sign": "Sign",
+      "degree": "Degree",
+      "house": "House",
+      "retrograde": "Motion",
+      "nakshatra": "Nakshatra"
+    },
+    "retrogradeBadge": "R",
+    "retrogradeYes": "Retrograde (R)",
+    "retrogradeNo": "Direct",
+    "insightsTitle": "Deterministic Chart Insights",
+    "strengthsLabel": "Strengths",
+    "watchOutsLabel": "Watch-Outs",
+    "transitsTitle": "Live Planetary Transits Today",
+    "transitsObserved": "Observed UTC: {{utc}}",
+    "gocharaHouse": "House {{house}} from Moon"
+  },
+  "ai": {
+    "badge": "Coming Soon · WIP",
+    "title": "AI Astrologer",
+    "description": "Ask personalized questions grounded in your exact birth chart and live planetary transits (currently under development).",
+    "sampleHeading": "Planned Q&A examples:",
+    "sample1": "How does Saturn's current transit affect my career?",
+    "sample2": "What themes does my Moon Nakshatra highlight this year?",
+    "inputPlaceholder": "Ask a chart + transit question (preview disabled while WIP)...",
+    "askButton": "Ask AI (WIP)",
+    "contractNote": "Reserved backend endpoint: POST /api/v1/ai/ask (HTTP 501).",
+    "verifyContract": "Test 501 Contract",
+    "contractVerified": "Server responded (501): {{message}}",
+    "contractFailed": "Could not reach backend /api/v1/ai/ask."
+  },
+  "guides": {
+    "heading": "Zodiac Sign Reference Guides",
+    "subheading": "Deterministic Vedic (Sidereal) and Western (Tropical) sign profiles.",
+    "element": "Element",
+    "rulingPlanet": "Ruling Planet",
+    "switchToVedic": "View Vedic Sidereal Guide",
+    "switchToWestern": "View Western Tropical Guide",
+    "allSignsHeading": "Explore All 12 Signs",
+    "backToCalculator": "Back to Birth Chart Calculator",
+    "loading": "Loading sign guide...",
+    "error": "Unable to load guide. Please ensure the backend API is running."
+  },
+  "signs": {
+    "aries": "Aries",
+    "taurus": "Taurus",
+    "gemini": "Gemini",
+    "cancer": "Cancer",
+    "leo": "Leo",
+    "virgo": "Virgo",
+    "libra": "Libra",
+    "scorpio": "Scorpio",
+    "sagittarius": "Sagittarius",
+    "capricorn": "Capricorn",
+    "aquarius": "Aquarius",
+    "pisces": "Pisces"
+  }
+}

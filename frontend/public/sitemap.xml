@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>/guides/vedic/aries</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/taurus</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/gemini</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/cancer</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/leo</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/virgo</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/libra</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/scorpio</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/sagittarius</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/capricorn</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/aquarius</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/vedic/pisces</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/aries</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/taurus</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/gemini</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/cancer</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/leo</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/virgo</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/libra</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/scorpio</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/sagittarius</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/capricorn</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/aquarius</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>/guides/western/pisces</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+</urlset>

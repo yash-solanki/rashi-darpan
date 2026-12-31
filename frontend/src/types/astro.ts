@@ -1,0 +1,135 @@
+export type AstrologySystem = "vedic" | "western";
+export type LocaleCode = "en" | "hi";
+
+export interface CityDto {
+  name: string;
+  state: string;
+  countryCode: string;
+  latitude: number;
+  longitude: number;
+  population: number;
+}
+
+export interface CitySearchResponse {
+  cities: CityDto[];
+}
+
+export interface CalculateChartRequest {
+  name: string;
+  dateOfBirth: string;
+  timeOfBirth: string;
+  placeOfBirth: string;
+  latitude: number;
+  longitude: number;
+  locale: LocaleCode;
+}
+
+export interface PlanetPlacement {
+  key: string;
+  name: string;
+  signKey: string;
+  sign: string;
+  longitude: number;
+  degree: number;
+  degreeDisplay: string;
+  house: number;
+  retrograde: boolean;
+  nakshatraKey?: string;
+  nakshatra?: string;
+  pada?: number;
+}
+
+export interface InsightItem {
+  ruleType: string;
+  title: string;
+  summary: string;
+  strengths: string[];
+  watchOuts: string[];
+}
+
+export interface TransitItem {
+  planetKey: string;
+  planetName: string;
+  signKey: string;
+  sign: string;
+  degreeDisplay: string;
+  retrograde: boolean;
+  relativeHouse?: number;
+  highlight: string;
+}
+
+export interface TransitSummary {
+  observedUtc: string;
+  vedicTransits: TransitItem[];
+  westernTransits: TransitItem[];
+}
+
+export interface VedicChart {
+  lagnaKey: string;
+  lagna: string;
+  moonSignKey: string;
+  moonSign: string;
+  nakshatraKey: string;
+  nakshatra: string;
+  pada: number;
+  ayanamsaDegrees: number;
+  houseSystem: string;
+  planets: PlanetPlacement[];
+  insights: InsightItem[];
+}
+
+export interface WesternChart {
+  sunSignKey: string;
+  sunSign: string;
+  moonSignKey: string;
+  moonSign: string;
+  risingSignKey: string;
+  risingSign: string;
+  ascendantLongitude: number;
+  mcLongitude: number;
+  houseCusps: number[];
+  houseSystem: string;
+  planets: PlanetPlacement[];
+  insights: InsightItem[];
+}
+
+export interface CalculateChartResponse {
+  id: string;
+  name: string;
+  timezone: string;
+  birthUtc: string;
+  locale: LocaleCode;
+  vedic: VedicChart;
+  western: WesternChart;
+  transits: TransitSummary;
+}
+
+export interface SignGuideResponse {
+  system: AstrologySystem;
+  signKey: string;
+  signName: string;
+  locale: LocaleCode;
+  element: string;
+  rulingPlanet: string;
+  title: string;
+  summary: string;
+  strengths: string[];
+  watchOuts: string[];
+}
+
+export interface AskAiRequest {
+  chartId?: string;
+  question: string;
+  locale: LocaleCode;
+}
+
+export interface ComingSoonResponse {
+  status: "coming_soon";
+  feature: string;
+  message: string;
+}
+
+export interface GeoDetectionResponse {
+  country: string;
+  defaultSystem: AstrologySystem;
+}
