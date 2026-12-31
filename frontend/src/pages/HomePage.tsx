@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { calculateDualChart } from "../api/client";
+import { useAuth } from "../features/auth/authContext";
 import { BirthDetailsForm } from "../features/chart/BirthDetailsForm";
+import { ProfileBar } from "../features/profiles/ProfileBar";
+import type { KundliDetails, KundliProfile } from "../features/profiles/profileStore";
 import { ChartResultCard } from "../features/chart/ChartResultCard";
 import { usePageMeta } from "../hooks/usePageMeta";
 import type {
@@ -24,6 +27,11 @@ export function HomePage({ system, locale }: HomePageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const [initialDetails, setInitialDetails] = useState<KundliDetails | null>(null);
+  const [currentDetails, setCurrentDetails] = useState<KundliDetails | null>(null);
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const { user } = useAuth();
   const activeLocaleRef = useRef(locale);
   const resultsRef = useRef<HTMLDivElement>(null);
   const scrollToResultsRef = useRef(false);
@@ -70,6 +78,15 @@ export function HomePage({ system, locale }: HomePageProps) {
     }
   }, [chart]);
 
+  const handleDetailsChange = useCallback((details: KundliDetails | null) => {
+    setCurrentDetails(details);
+  }, []);
+
+  // Logging out clears the active profile marker, not the visible chart.
+  useEffect(() => {
+    if (!user) setActiveProfileId(null);
+  }, [user]);
+
   async function handleCalculate(payload: CalculateChartRequest) {
     setLoading(true);
     setError(null);
@@ -84,6 +101,24 @@ export function HomePage({ system, locale }: HomePageProps) {
     } finally {
       setLoading(false);
     }
+  }
+
+  // Switching profile refills the form and recalculates that kundli.
+  function handleLoadProfile(profile: KundliProfile) {
+    setActiveProfileId(profile.id);
+    setInitialDetails(profile.details);
+    setFormKey((key) => key + 1);
+    void handleCalculate({ ...profile.details, locale });
+  }
+
+  function handleNewProfile() {
+    setActiveProfileId(null);
+    setInitialDetails(null);
+    setCurrentDetails(null);
+    setChart(null);
+    setLastRequest(null);
+    setStale(false);
+    setFormKey((key) => key + 1);
   }
 
   return (
@@ -101,8 +136,17 @@ export function HomePage({ system, locale }: HomePageProps) {
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-4">
+        <div className="space-y-4 lg:col-span-4">
+          <ProfileBar
+            currentDetails={currentDetails}
+            activeId={activeProfileId}
+            onLoad={handleLoadProfile}
+            onNew={handleNewProfile}
+          />
           <BirthDetailsForm
+            key={formKey}
+            initialDetails={initialDetails}
+            onDetailsChange={handleDetailsChange}
             locale={locale}
             loading={loading}
             error={error}

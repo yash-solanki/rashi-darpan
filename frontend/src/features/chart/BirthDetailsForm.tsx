@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useTranslation } from "react-i18next";
 
 import { searchCities } from "../../api/client";
+import type { KundliDetails } from "../profiles/profileStore";
 import type { CalculateChartRequest, CityDto, LocaleCode } from "../../types/astro";
 
 interface BirthDetailsFormProps {
@@ -10,6 +11,8 @@ interface BirthDetailsFormProps {
   error: string | null;
   onSubmit: (payload: CalculateChartRequest) => Promise<void>;
   onInputsChange?: () => void;
+  initialDetails?: KundliDetails | null;
+  onDetailsChange?: (details: KundliDetails | null) => void;
 }
 
 export function BirthDetailsForm({
@@ -18,15 +21,17 @@ export function BirthDetailsForm({
   error,
   onSubmit,
   onInputsChange,
+  initialDetails,
+  onDetailsChange,
 }: BirthDetailsFormProps) {
   const { t } = useTranslation();
 
-  const [name, setName] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [timeOfBirth, setTimeOfBirth] = useState("");
-  const [placeQuery, setPlaceQuery] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
+  const [name, setName] = useState(initialDetails?.name ?? "");
+  const [dateOfBirth, setDateOfBirth] = useState(initialDetails?.dateOfBirth ?? "");
+  const [timeOfBirth, setTimeOfBirth] = useState(initialDetails?.timeOfBirth ?? "");
+  const [placeQuery, setPlaceQuery] = useState(initialDetails?.placeOfBirth ?? "");
+  const [latitude, setLatitude] = useState(initialDetails ? String(initialDetails.latitude) : "");
+  const [longitude, setLongitude] = useState(initialDetails ? String(initialDetails.longitude) : "");
 
   const [showManualCoords, setShowManualCoords] = useState(false);
   const [suggestions, setSuggestions] = useState<CityDto[]>([]);
@@ -36,7 +41,7 @@ export function BirthDetailsForm({
   const [validationError, setValidationError] = useState<string | null>(null);
   // Coordinates are trusted only after a suggestion pick or manual entry.
   // Typing a new place clears them so a chart never uses the old city.
-  const [placeConfirmed, setPlaceConfirmed] = useState(false);
+  const [placeConfirmed, setPlaceConfirmed] = useState(Boolean(initialDetails));
   const userTypedPlaceRef = useRef(false);
   const placeFieldRef = useRef<HTMLDivElement>(null);
 
@@ -75,6 +80,28 @@ export function BirthDetailsForm({
       controller.abort();
     };
   }, [placeQuery]);
+
+  // Report complete, confirmed details so they can be saved as a profile.
+  // Incomplete or unconfirmed input reports null and disables saving.
+  useEffect(() => {
+    const lat = Number.parseFloat(latitude);
+    const lng = Number.parseFloat(longitude);
+    const complete =
+      placeConfirmed && name.trim() && dateOfBirth && timeOfBirth &&
+      placeQuery.trim() && Number.isFinite(lat) && Number.isFinite(lng);
+    onDetailsChange?.(
+      complete
+        ? {
+            name: name.trim(),
+            dateOfBirth,
+            timeOfBirth,
+            placeOfBirth: placeQuery.trim(),
+            latitude: lat,
+            longitude: lng,
+          }
+        : null
+    );
+  }, [name, dateOfBirth, timeOfBirth, placeQuery, latitude, longitude, placeConfirmed, onDetailsChange]);
 
   // Close suggestions on outside tap so they never cover other controls.
   // Suggestion rows use mousedown, so picking one still works first.

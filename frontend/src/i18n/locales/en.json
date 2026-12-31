@@ -151,5 +151,16 @@
       "invalid": "Email or password is incorrect.",
       "weak": "Password must be at least 6 characters."
     }
+  },
+  "profiles": {
+    "heading": "My Kundlis",
+    "empty": "No saved kundli yet. Fill the birth details below, then save them here.",
+    "loginPrompt": "Log in to save multiple kundlis — for yourself, family or anyone — and switch between them anytime. Saved kundlis stay in this browser.",
+    "labelPlaceholder": "Label (e.g. Mummy)",
+    "save": "Save kundli",
+    "addNew": "Add new",
+    "saveHint": "Fill complete birth details with a confirmed place to save. Saving the same label updates it.",
+    "saved": "Kundli saved in this browser.",
+    "deleteLabel": "Delete {{label}}"
   }
 }
