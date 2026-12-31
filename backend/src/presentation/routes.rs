@@ -12,12 +12,13 @@ use tower_http::trace::TraceLayer;
 use crate::application::ask_ai_advisor::AskAiAdvisorUseCase;
 use crate::application::calculate_dual_chart::CalculateDualChartUseCase;
 use crate::application::get_guide_content::GetGuideContentUseCase;
+use crate::application::match_kundli::MatchKundliUseCase;
 use crate::application::search_cities::SearchCitiesUseCase;
 use crate::domain::entities::AstrologySystem;
 use crate::domain::errors::DomainError;
 use crate::presentation::dto::{
     AskAiRequest, AskAiResponse, CalculateChartRequest, CalculateChartResponse, CitySearchQuery,
-    CitySearchResponse, GuideQuery, HealthResponse, SignGuideResponse,
+    CitySearchResponse, GuideQuery, HealthResponse, MatchRequest, MatchResponse, SignGuideResponse,
 };
 use crate::presentation::error_mapper::ApiError;
 
@@ -28,6 +29,7 @@ pub struct AppState {
     pub search_cities: SearchCitiesUseCase,
     pub get_guide_content: GetGuideContentUseCase,
     pub ask_ai_advisor: AskAiAdvisorUseCase,
+    pub match_kundli: MatchKundliUseCase,
 }
 
 pub fn build_router(state: AppState, frontend_origin: &str) -> Router {
@@ -49,6 +51,7 @@ pub fn build_router(state: AppState, frontend_origin: &str) -> Router {
         .route("/api/v1/charts/calculate", post(calculate_chart_handler))
         .route("/api/v1/guides/{system}/{sign_key}", get(get_guide_handler))
         .route("/api/v1/ai/ask", post(ask_ai_handler))
+        .route("/api/v1/matching", post(match_handler))
         // Cap request bodies at 64 KiB and compress JSON responses with gzip/brotli.
         .layer(RequestBodyLimitLayer::new(64 * 1024))
         .layer(CompressionLayer::new())
@@ -112,4 +115,15 @@ async fn ask_ai_handler(
 ) -> Result<Json<AskAiResponse>, ApiError> {
     let answer = state.ask_ai_advisor.execute(payload.into()).await?;
     Ok(Json(answer.into()))
+}
+
+async fn match_handler(
+    State(state): State<AppState>,
+    Json(payload): Json<MatchRequest>,
+) -> Result<Json<MatchResponse>, ApiError> {
+    let result = state
+        .match_kundli
+        .execute(payload.boy.into(), payload.girl.into())
+        .await?;
+    Ok(Json(result.into()))
 }

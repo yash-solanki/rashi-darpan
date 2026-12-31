@@ -15,6 +15,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilte
 use crate::application::ask_ai_advisor::AskAiAdvisorUseCase;
 use crate::application::calculate_dual_chart::CalculateDualChartUseCase;
 use crate::application::get_guide_content::GetGuideContentUseCase;
+use crate::application::match_kundli::MatchKundliUseCase;
 use crate::application::search_cities::SearchCitiesUseCase;
 use crate::config::AppConfig;
 use crate::domain::ports::{ChartRepository, CityRepository, RuleRepository};
@@ -57,14 +58,16 @@ pub fn build_app_state(pool: Option<sqlx::PgPool>) -> AppState {
     let timezone_resolver = Arc::new(TzfJiffResolver::new());
     let ai_advisor = Arc::new(ComingSoonAiAdvisor::new());
 
+    let calculate = CalculateDualChartUseCase::new(
+        ephemeris,
+        timezone_resolver,
+        repos.rule.clone(),
+        repos.chart,
+    );
     AppState {
         database_mode: repos.database_mode,
-        calculate_dual_chart: CalculateDualChartUseCase::new(
-            ephemeris,
-            timezone_resolver,
-            repos.rule.clone(),
-            repos.chart,
-        ),
+        match_kundli: MatchKundliUseCase::new(calculate.clone()),
+        calculate_dual_chart: calculate,
         search_cities: SearchCitiesUseCase::new(repos.city),
         get_guide_content: GetGuideContentUseCase::new(repos.rule),
         ask_ai_advisor: AskAiAdvisorUseCase::new(ai_advisor),
