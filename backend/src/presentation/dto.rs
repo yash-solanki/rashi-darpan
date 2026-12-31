@@ -450,10 +450,26 @@ pub struct MatchRequest {
 #[serde(rename_all = "camelCase")]
 pub struct PersonSummaryDto {
     pub name: String,
+    pub lagna: String,
     pub moon_sign: String,
+    pub sun_sign: String,
     pub nakshatra: String,
     pub pada: u8,
+    pub mars_sign: String,
+    pub mars_house: u8,
     pub mangal_dosha: bool,
+    pub current_dasha: Option<CurrentDashaDto>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CurrentDashaDto {
+    pub mahadasha_lord: &'static str,
+    pub mahadasha_start: String,
+    pub mahadasha_end: String,
+    pub antardasha_lord: Option<&'static str>,
+    pub antardasha_start: Option<String>,
+    pub antardasha_end: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -472,22 +488,38 @@ pub struct MatchResponse {
     pub total: f64,
     pub max: f64,
     pub kootas: Vec<KootaDto>,
+    pub nadi_dosha: bool,
+    pub bhakoot_dosha: bool,
 }
 
 impl From<crate::application::match_kundli::KundliMatch> for MatchResponse {
     fn from(m: crate::application::match_kundli::KundliMatch) -> Self {
         let person = |p: crate::application::match_kundli::PersonSummary| PersonSummaryDto {
             name: p.name,
+            lagna: p.lagna,
             moon_sign: p.moon_sign,
+            sun_sign: p.sun_sign,
             nakshatra: p.nakshatra,
             pada: p.pada,
+            mars_sign: p.mars_sign,
+            mars_house: p.mars_house,
             mangal_dosha: p.mangal_dosha,
+            current_dasha: p.current_dasha.map(|d| CurrentDashaDto {
+                mahadasha_lord: d.mahadasha_lord,
+                mahadasha_start: d.mahadasha_start,
+                mahadasha_end: d.mahadasha_end,
+                antardasha_lord: d.antardasha_lord,
+                antardasha_start: d.antardasha_start,
+                antardasha_end: d.antardasha_end,
+            }),
         };
         Self {
             boy: person(m.boy),
             girl: person(m.girl),
             total: m.result.total,
             max: m.result.max,
+            nadi_dosha: m.result.nadi_dosha,
+            bhakoot_dosha: m.result.bhakoot_dosha,
             kootas: m
                 .result
                 .kootas

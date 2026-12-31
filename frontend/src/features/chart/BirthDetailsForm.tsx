@@ -14,6 +14,8 @@ interface BirthDetailsFormProps {
   initialDetails?: KundliDetails | null;
   onDetailsChange?: (details: KundliDetails | null) => void;
   submitLabel?: string;
+  // Lets matching show a boy/girl-appropriate example name.
+  namePlaceholder?: string;
 }
 
 export function BirthDetailsForm({
@@ -25,6 +27,7 @@ export function BirthDetailsForm({
   initialDetails,
   onDetailsChange,
   submitLabel,
+  namePlaceholder,
 }: BirthDetailsFormProps) {
   const { t } = useTranslation();
 
@@ -223,7 +226,7 @@ export function BirthDetailsForm({
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={t("form.namePlaceholder")}
+            placeholder={namePlaceholder ?? t("form.namePlaceholder")}
             className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
           />
         </div>

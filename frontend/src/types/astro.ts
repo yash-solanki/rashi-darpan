@@ -159,12 +159,26 @@ export interface MatchRequest {
   girl: CalculateChartRequest;
 }
 
+export interface CurrentDasha {
+  mahadashaLord: string;
+  mahadashaStart: string;
+  mahadashaEnd: string;
+  antardashaLord?: string;
+  antardashaStart?: string;
+  antardashaEnd?: string;
+}
+
 export interface PersonSummary {
   name: string;
+  lagna: string;
   moonSign: string;
+  sunSign: string;
   nakshatra: string;
   pada: number;
+  marsSign: string;
+  marsHouse: number;
   mangalDosha: boolean;
+  currentDasha?: CurrentDasha;
 }
 
 export interface MatchResponse {
@@ -173,4 +187,6 @@ export interface MatchResponse {
   total: number;
   max: number;
   kootas: { key: string; obtained: number; max: number }[];
+  nadiDosha: boolean;
+  bhakootDosha: boolean;
 }
