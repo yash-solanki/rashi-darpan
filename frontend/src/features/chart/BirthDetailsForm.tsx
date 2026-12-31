@@ -32,6 +32,9 @@ export function BirthDetailsForm({
   const [searchingCities, setSearchingCities] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [validationError, setValidationError] = useState<string | null>(null);
+  // Coordinates are trusted only after a suggestion pick or manual entry.
+  // Typing a new place clears them so a chart never uses the old city.
+  const [placeConfirmed, setPlaceConfirmed] = useState(true);
   const userTypedPlaceRef = useRef(false);
 
   // Debounce city autocomplete by 250ms only when the user edits the place input.
@@ -78,6 +81,8 @@ export function BirthDetailsForm({
     setPlaceQuery(label);
     setLatitude(city.latitude.toFixed(4));
     setLongitude(city.longitude.toFixed(4));
+    setPlaceConfirmed(true);
+    setValidationError(null);
     setDropdownOpen(false);
     setActiveIndex(-1);
   }
@@ -100,10 +105,29 @@ export function BirthDetailsForm({
     }
   }
 
+  // Manual coordinates count as confirmed once both values are in range.
+  // This keeps the fallback usable when a city is missing from search.
+  function handleManualCoord(nextLat: string, nextLng: string) {
+    setLatitude(nextLat);
+    setLongitude(nextLng);
+    const lat = Number.parseFloat(nextLat);
+    const lng = Number.parseFloat(nextLng);
+    const valid =
+      Number.isFinite(lat) && Number.isFinite(lng) &&
+      lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    setPlaceConfirmed(valid);
+    if (valid) setValidationError(null);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const lat = Number.parseFloat(latitude);
     const lng = Number.parseFloat(longitude);
+
+    if (!placeConfirmed) {
+      setValidationError(t("form.cityUnconfirmed"));
+      return;
+    }
 
     if (
       !name.trim() ||
@@ -204,6 +228,9 @@ export function BirthDetailsForm({
             onChange={(e) => {
               userTypedPlaceRef.current = true;
               setPlaceQuery(e.target.value);
+              setPlaceConfirmed(false);
+              setLatitude("");
+              setLongitude("");
             }}
             onKeyDown={handleCityKeyDown}
             onBlur={() => {
@@ -252,6 +279,15 @@ export function BirthDetailsForm({
               )}
             </ul>
           )}
+          <p
+            className={`mt-1 text-[11px] leading-snug ${
+              placeConfirmed ? "text-emerald-300/90" : "text-amber-300"
+            }`}
+          >
+            {placeConfirmed
+              ? t("form.cityConfirmed", { place: placeQuery })
+              : t("form.cityUnconfirmed")}
+          </p>
         </div>
 
         <div>
@@ -260,7 +296,7 @@ export function BirthDetailsForm({
             onClick={() => setShowManualCoords((prev) => !prev)}
             className="text-xs font-medium text-gold-300/90 underline-offset-2 hover:text-gold-200 hover:underline"
           >
-            {t("form.manualCoordsToggle")} ({latitude}, {longitude})
+            {t("form.manualCoordsToggle")}{latitude && longitude ? ` (${latitude}, ${longitude})` : ""}
           </button>
 
           {showManualCoords && (
@@ -277,7 +313,7 @@ export function BirthDetailsForm({
                   max="90"
                   required
                   value={latitude}
-                  onChange={(e) => setLatitude(e.target.value)}
+                  onChange={(e) => handleManualCoord(e.target.value, longitude)}
                   className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-slate-200 focus:border-gold-400 focus:outline-none"
                 />
               </div>
@@ -293,7 +329,7 @@ export function BirthDetailsForm({
                   max="180"
                   required
                   value={longitude}
-                  onChange={(e) => setLongitude(e.target.value)}
+                  onChange={(e) => handleManualCoord(latitude, e.target.value)}
                   className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-slate-200 focus:border-gold-400 focus:outline-none"
                 />
               </div>
@@ -312,7 +348,7 @@ export function BirthDetailsForm({
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !placeConfirmed}
           className="w-full rounded-lg bg-gold-gradient px-4 py-2.5 text-sm font-bold text-cosmic-950 shadow-gold transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? t("form.submitting") : t("form.submit")}

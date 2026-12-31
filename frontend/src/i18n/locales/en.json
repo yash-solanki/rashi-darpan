@@ -48,7 +48,9 @@
     "submit": "Calculate Dual Chart",
     "submitting": "Calculating...",
     "validationError": "Please enter a valid name, birth date/time, place, and coordinates.",
-    "errorGeneric": "Unable to calculate chart. Ensure the backend is running."
+    "errorGeneric": "Unable to calculate chart. Ensure the backend is running.",
+    "cityUnconfirmed": "Select a city from the list, or enter coordinates manually, before calculating.",
+    "cityConfirmed": "Place confirmed: {{place}}"
   },
   "chart": {
     "emptyTitle": "Ready for Dual-System Calculation",
@@ -89,7 +91,8 @@
     "watchOutsLabel": "Watch-Outs",
     "transitsTitle": "Live Planetary Transits Today",
     "transitsObserved": "Observed UTC: {{utc}}",
-    "gocharaHouse": "House {{house}} from Moon"
+    "gocharaHouse": "House {{house}} from Moon",
+    "resolvedPlace": "Place: {{place}} ({{latitude}}, {{longitude}})"
   },
   "ai": {
     "badge": "Coming Soon · WIP",

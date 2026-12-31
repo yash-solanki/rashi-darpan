@@ -12,9 +12,10 @@ interface ChartResultCardProps {
   system: AstrologySystem;
   locale: LocaleCode;
   chart: CalculateChartResponse | null;
+  resolvedPlace?: string;
 }
 
-export function ChartResultCard({ system, locale, chart }: ChartResultCardProps) {
+export function ChartResultCard({ system, locale, chart, resolvedPlace }: ChartResultCardProps) {
   const { t } = useTranslation();
 
   if (!chart) {
@@ -55,6 +56,9 @@ export function ChartResultCard({ system, locale, chart }: ChartResultCardProps)
             </span>
           </div>
           <p className="mt-1.5 text-xs font-medium text-slate-300">{chart.name}</p>
+          {resolvedPlace && (
+            <p className="mt-0.5 text-xs text-gold-300/90">{resolvedPlace}</p>
+          )}
         </div>
         <p className="text-xs text-slate-400">{t("chart.instantSwitchHint")}</p>
       </div>

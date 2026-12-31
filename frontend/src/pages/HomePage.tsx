@@ -97,7 +97,20 @@ export function HomePage({ system, locale }: HomePageProps) {
         </div>
 
         <div className="lg:col-span-8">
-          <ChartResultCard system={system} locale={locale} chart={chart} />
+          <ChartResultCard
+            system={system}
+            locale={locale}
+            chart={chart}
+            resolvedPlace={
+              lastRequest
+                ? t("chart.resolvedPlace", {
+                    place: lastRequest.placeOfBirth,
+                    latitude: lastRequest.latitude.toFixed(4),
+                    longitude: lastRequest.longitude.toFixed(4),
+                  })
+                : undefined
+            }
+          />
         </div>
       </div>
 
