@@ -19,6 +19,18 @@ export function Footer() {
           >
             {t("app.navAbout")}
           </Link>
+          <Link
+            to="/privacy"
+            className="min-h-11 rounded-full border border-gold-500/30 px-4 py-2 text-sm font-medium text-gold-200 transition hover:bg-gold-500/10"
+          >
+            {t("app.navPrivacy")}
+          </Link>
+          <Link
+            to="/terms"
+            className="min-h-11 rounded-full border border-gold-500/30 px-4 py-2 text-sm font-medium text-gold-200 transition hover:bg-gold-500/10"
+          >
+            {t("app.navTerms")}
+          </Link>
           {SOCIAL_LINKS.map((link) => (
             <a
               key={link.key}
