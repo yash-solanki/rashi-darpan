@@ -1,5 +1,5 @@
--- GeoNames cities1000.txt PostgreSQL importer.
--- Usage: psql "$DATABASE_URL" -v geonames_file="/path/to/cities1000.txt" -f backend/scripts/import_geonames.sql
+-- GeoNames cities500.txt PostgreSQL importer.
+-- Usage: psql "$DATABASE_URL" -v geonames_file="/path/to/cities500.txt" -f backend/scripts/import_geonames.sql
 
 BEGIN;
 
