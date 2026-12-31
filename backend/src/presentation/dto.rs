@@ -223,6 +223,8 @@ pub struct VedicChartDto {
     pub house_system: String,
     pub planets: Vec<PlanetPlacementDto>,
     pub insights: Vec<InsightItemDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dasha: Option<DashaDto>,
 }
 
 impl From<VedicChart> for VedicChartDto {
@@ -239,6 +241,7 @@ impl From<VedicChart> for VedicChartDto {
             house_system: c.house_system,
             planets: c.planets.into_iter().map(Into::into).collect(),
             insights: c.insights.into_iter().map(Into::into).collect(),
+            dasha: c.dasha.map(Into::into),
         }
     }
 }
@@ -378,6 +381,123 @@ impl From<AiAnswer> for AskAiResponse {
         Self {
             answer: res.answer,
             system_notes: res.system_notes,
+        }
+    }
+}
+
+// --- Dasha + matching DTOs (camelCase mirrors of domain results) ---
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AntardashaDto {
+    pub lord: &'static str,
+    pub start: String,
+    pub end: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MahadashaDto {
+    pub lord: &'static str,
+    pub start: String,
+    pub end: String,
+    pub antardashas: Vec<AntardashaDto>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashaDto {
+    pub starting_lord: &'static str,
+    pub balance_years: f64,
+    pub periods: Vec<MahadashaDto>,
+}
+
+impl From<crate::domain::dasha::VimshottariDasha> for DashaDto {
+    fn from(d: crate::domain::dasha::VimshottariDasha) -> Self {
+        Self {
+            starting_lord: d.starting_lord,
+            balance_years: d.balance_years,
+            periods: d
+                .periods
+                .into_iter()
+                .map(|p| MahadashaDto {
+                    lord: p.lord,
+                    start: p.start,
+                    end: p.end,
+                    antardashas: p
+                        .antardashas
+                        .into_iter()
+                        .map(|a| AntardashaDto {
+                            lord: a.lord,
+                            start: a.start,
+                            end: a.end,
+                        })
+                        .collect(),
+                })
+                .collect(),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchRequest {
+    pub boy: CalculateChartRequest,
+    pub girl: CalculateChartRequest,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PersonSummaryDto {
+    pub name: String,
+    pub moon_sign: String,
+    pub nakshatra: String,
+    pub pada: u8,
+    pub mangal_dosha: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KootaDto {
+    pub key: &'static str,
+    pub obtained: f64,
+    pub max: f64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchResponse {
+    pub boy: PersonSummaryDto,
+    pub girl: PersonSummaryDto,
+    pub total: f64,
+    pub max: f64,
+    pub kootas: Vec<KootaDto>,
+}
+
+impl From<crate::application::match_kundli::KundliMatch> for MatchResponse {
+    fn from(m: crate::application::match_kundli::KundliMatch) -> Self {
+        let person = |p: crate::application::match_kundli::PersonSummary| PersonSummaryDto {
+            name: p.name,
+            moon_sign: p.moon_sign,
+            nakshatra: p.nakshatra,
+            pada: p.pada,
+            mangal_dosha: p.mangal_dosha,
+        };
+        Self {
+            boy: person(m.boy),
+            girl: person(m.girl),
+            total: m.result.total,
+            max: m.result.max,
+            kootas: m
+                .result
+                .kootas
+                .into_iter()
+                .map(|k| KootaDto {
+                    key: k.key,
+                    obtained: k.obtained,
+                    max: k.max,
+                })
+                .collect(),
         }
     }
 }

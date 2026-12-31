@@ -162,6 +162,9 @@ export function HomePage({ system, locale }: HomePageProps) {
             onSubmit={handleCalculate}
             onInputsChange={() => chart && setStale(true)}
           />
+          {loading && (
+            <p className="mt-3 animate-pulse text-sm text-gold-300">{t("form.slowHint")}</p>
+          )}
         </div>
 
         <div className="scroll-mt-24 lg:col-span-8" ref={resultsRef}>

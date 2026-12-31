@@ -259,6 +259,7 @@ pub struct VedicChart {
     pub house_system: String,
     pub planets: Vec<PlanetPlacement>,
     pub insights: Vec<InsightItem>,
+    pub dasha: Option<crate::domain::dasha::VimshottariDasha>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

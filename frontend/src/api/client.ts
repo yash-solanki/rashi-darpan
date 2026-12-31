@@ -7,6 +7,8 @@ import type {
   CitySearchResponse,
   ComingSoonResponse,
   LocaleCode,
+  MatchRequest,
+  MatchResponse,
   SignGuideResponse,
 } from "../types/astro";
 
@@ -103,4 +105,17 @@ export async function pingAiAdvisorContract(
     data.message || `Unexpected status (${response.status})`,
     response.status
   );
+}
+
+// Ashtakoota matching runs server-side so scores use the same ephemeris.
+export async function matchKundli(payload: MatchRequest): Promise<MatchResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/matching`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new ApiClientError(await readErrorMessage(response), response.status);
+  }
+  return (await response.json()) as MatchResponse;
 }

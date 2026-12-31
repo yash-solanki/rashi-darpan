@@ -52,7 +52,8 @@
     "validationError": "Please enter a valid name, birth date/time, place, and coordinates.",
     "errorGeneric": "Unable to calculate chart. Ensure the backend is running.",
     "cityUnconfirmed": "Select a city from the list, or enter coordinates manually, before calculating.",
-    "cityConfirmed": "Place confirmed: {{place}}"
+    "cityConfirmed": "Place confirmed: {{place}}",
+    "slowHint": "First calculation can take a few seconds while the server wakes up."
   },
   "chart": {
     "emptyTitle": "Ready for Dual-System Calculation",
@@ -172,9 +173,49 @@
   },
   "matching": {
     "title": "Kundli Matching",
-    "comingSoon": "Coming soon",
-    "body": "Guna milan matching for two kundlis is on its way. Until it is ready, create your free kundli and save it under My Kundlis so matching is one tap later.",
-    "cta": "Make my kundli",
-    "metaTitle": "Kundli Matching — Rashi Darpan"
+    "metaTitle": "Kundli Matching — Rashi Darpan",
+    "body": "Ashtakoota Guna Milan out of 36 from both Moon signs and nakshatras, with a basic Mangal dosha check.",
+    "boy": "Boy's details",
+    "girl": "Girl's details",
+    "saveDetails": "Save these details",
+    "matchButton": "Match Kundlis",
+    "matching": "Matching...",
+    "fillBoth": "Save both boy and girl details first.",
+    "slowHint": "Calculating both kundlis — first time can take a few seconds.",
+    "error": "Matching failed. Please try again.",
+    "pada": "Pada",
+    "mangalYes": "Mangal dosha: present (basic check)",
+    "mangalNo": "Mangal dosha: not present (basic check)",
+    "verdictExcellent": "Excellent match (28+)",
+    "verdictGood": "Good match (18+ is traditionally acceptable)",
+    "verdictLow": "Below 18 — traditionally considered low",
+    "disclaimer": "Guna milan is one traditional factor, not a guarantee. Mangal dosha here checks Mars from Lagna only; full assessment needs cancellations and both charts. Consult an astrologer for major decisions.",
+    "kootas": {
+      "varna": "Varna",
+      "vashya": "Vashya",
+      "tara": "Tara",
+      "yoni": "Yoni",
+      "graha_maitri": "Graha Maitri",
+      "gana": "Gana",
+      "bhakoot": "Bhakoot",
+      "nadi": "Nadi"
+    }
+  },
+  "dasha": {
+    "title": "Vimshottari Dasha",
+    "mahadasha": "Mahadasha",
+    "current": "Current",
+    "balance": "Born in {{lord}} dasha, balance {{years}} years at birth.",
+    "lords": {
+      "ketu": "Ketu",
+      "venus": "Venus",
+      "sun": "Sun",
+      "moon": "Moon",
+      "mars": "Mars",
+      "rahu": "Rahu",
+      "jupiter": "Jupiter",
+      "saturn": "Saturn",
+      "mercury": "Mercury"
+    }
   }
 }

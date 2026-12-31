@@ -76,6 +76,26 @@ export interface VedicChart {
   houseSystem: string;
   planets: PlanetPlacement[];
   insights: InsightItem[];
+  dasha?: VimshottariDasha;
+}
+
+export interface Antardasha {
+  lord: string;
+  start: string;
+  end: string;
+}
+
+export interface Mahadasha {
+  lord: string;
+  start: string;
+  end: string;
+  antardashas: Antardasha[];
+}
+
+export interface VimshottariDasha {
+  startingLord: string;
+  balanceYears: number;
+  periods: Mahadasha[];
 }
 
 export interface WesternChart {
@@ -132,4 +152,25 @@ export interface ComingSoonResponse {
 export interface GeoDetectionResponse {
   country: string;
   defaultSystem: AstrologySystem;
+}
+
+export interface MatchRequest {
+  boy: CalculateChartRequest;
+  girl: CalculateChartRequest;
+}
+
+export interface PersonSummary {
+  name: string;
+  moonSign: string;
+  nakshatra: string;
+  pada: number;
+  mangalDosha: boolean;
+}
+
+export interface MatchResponse {
+  boy: PersonSummary;
+  girl: PersonSummary;
+  total: number;
+  max: number;
+  kootas: { key: string; obtained: number; max: number }[];
 }

@@ -55,117 +55,123 @@ impl CalculateDualChartUseCase {
             .calculate_dual_chart(&input, &birth_utc, &transit_utc)
             .await?;
 
-        self.attach_vedic_insights(&mut chart, input.locale).await?;
-        self.attach_western_insights(&mut chart, input.locale)
-            .await?;
-
-        // Persistence is best-effort so transient DB errors never block chart calculation.
-        if let Err(err) = self.chart_repository.save_chart(&chart, &input).await {
-            warn!(error = %err, "Failed to persist chart snapshot; returning computed chart");
+        // Dasha is pure math on the Moon longitude, no extra I/O needed.
+        if let Some(moon) = chart.vedic.planets.iter().find(|p| p.key == "moon") {
+            chart.vedic.dasha =
+                crate::domain::dasha::vimshottari(&input.date_of_birth, moon.longitude);
         }
+
+        // Fetch both insight sets concurrently: six sequential DB round trips
+        // dominated warm latency (~3s), parallel lookups cost one round trip.
+        let (vedic, western) = tokio::join!(
+            self.fetch_insights(vedic_lookups(&chart), input.locale),
+            self.fetch_insights(western_lookups(&chart), input.locale)
+        );
+        chart.vedic.insights = vedic?;
+        if let Some(item) = build_transit_insight(
+            &chart.transits.vedic_transits,
+            AstrologySystem::Vedic,
+            input.locale,
+        ) {
+            chart.vedic.insights.push(item);
+        }
+        chart.western.insights = western?;
+        if let Some(item) = build_transit_insight(
+            &chart.transits.western_transits,
+            AstrologySystem::Western,
+            input.locale,
+        ) {
+            chart.western.insights.push(item);
+        }
+
+        // Persistence is best-effort and off the response path, so a slow DB
+        // write never delays the kundli the user is waiting for.
+        let repo = self.chart_repository.clone();
+        let snapshot = chart.clone();
+        tokio::spawn(async move {
+            if let Err(err) = repo.save_chart(&snapshot, &input).await {
+                warn!(error = %err, "Failed to persist chart snapshot");
+            }
+        });
 
         Ok(chart)
     }
 
-    async fn attach_vedic_insights(
+    async fn fetch_insights(
         &self,
-        chart: &mut DualChartResult,
+        lookups: [InsightLookup; 3],
         locale: Locale,
-    ) -> Result<(), DomainError> {
-        let mut items = Vec::with_capacity(4);
-        let lookups = [
-            InsightLookup {
-                system: AstrologySystem::Vedic,
-                rule_type: RuleType::Lagna,
-                sign_key: Some(chart.vedic.lagna_key.clone()),
-                nakshatra_key: None,
-                planet: None,
-                house_num: None,
-            },
-            InsightLookup {
-                system: AstrologySystem::Vedic,
-                rule_type: RuleType::MoonSign,
-                sign_key: Some(chart.vedic.moon_sign_key.clone()),
-                nakshatra_key: None,
-                planet: None,
-                house_num: None,
-            },
-            InsightLookup {
-                system: AstrologySystem::Vedic,
-                rule_type: RuleType::Nakshatra,
-                sign_key: None,
-                nakshatra_key: Some(chart.vedic.nakshatra_key.clone()),
-                planet: None,
-                house_num: None,
-            },
-        ];
+    ) -> Result<Vec<InsightItem>, DomainError> {
+        // Three lookups run together instead of one after another.
+        let (a, b, c) = tokio::join!(
+            self.rule_repository.find_insight(&lookups[0], locale),
+            self.rule_repository.find_insight(&lookups[1], locale),
+            self.rule_repository.find_insight(&lookups[2], locale)
+        );
+        Ok([a?, b?, c?].into_iter().flatten().collect())
+    }
+}
 
-        for lookup in &lookups {
-            if let Some(item) = self.rule_repository.find_insight(lookup, locale).await? {
-                items.push(item);
-            }
-        }
-        if let Some(transit_item) = build_transit_insight(
-            &chart.transits.vedic_transits,
+fn lookup(
+    system: AstrologySystem,
+    rule_type: RuleType,
+    sign_key: Option<String>,
+    nakshatra_key: Option<String>,
+) -> InsightLookup {
+    InsightLookup {
+        system,
+        rule_type,
+        sign_key,
+        nakshatra_key,
+        planet: None,
+        house_num: None,
+    }
+}
+
+fn vedic_lookups(chart: &DualChartResult) -> [InsightLookup; 3] {
+    [
+        lookup(
             AstrologySystem::Vedic,
-            locale,
-        ) {
-            items.push(transit_item);
-        }
+            RuleType::Lagna,
+            Some(chart.vedic.lagna_key.clone()),
+            None,
+        ),
+        lookup(
+            AstrologySystem::Vedic,
+            RuleType::MoonSign,
+            Some(chart.vedic.moon_sign_key.clone()),
+            None,
+        ),
+        lookup(
+            AstrologySystem::Vedic,
+            RuleType::Nakshatra,
+            None,
+            Some(chart.vedic.nakshatra_key.clone()),
+        ),
+    ]
+}
 
-        chart.vedic.insights = items;
-        Ok(())
-    }
-
-    async fn attach_western_insights(
-        &self,
-        chart: &mut DualChartResult,
-        locale: Locale,
-    ) -> Result<(), DomainError> {
-        let mut items = Vec::with_capacity(4);
-        let lookups = [
-            InsightLookup {
-                system: AstrologySystem::Western,
-                rule_type: RuleType::SunSign,
-                sign_key: Some(chart.western.sun_sign_key.clone()),
-                nakshatra_key: None,
-                planet: None,
-                house_num: None,
-            },
-            InsightLookup {
-                system: AstrologySystem::Western,
-                rule_type: RuleType::MoonSign,
-                sign_key: Some(chart.western.moon_sign_key.clone()),
-                nakshatra_key: None,
-                planet: None,
-                house_num: None,
-            },
-            InsightLookup {
-                system: AstrologySystem::Western,
-                rule_type: RuleType::Lagna,
-                sign_key: Some(chart.western.rising_sign_key.clone()),
-                nakshatra_key: None,
-                planet: None,
-                house_num: None,
-            },
-        ];
-
-        for lookup in &lookups {
-            if let Some(item) = self.rule_repository.find_insight(lookup, locale).await? {
-                items.push(item);
-            }
-        }
-        if let Some(transit_item) = build_transit_insight(
-            &chart.transits.western_transits,
+fn western_lookups(chart: &DualChartResult) -> [InsightLookup; 3] {
+    [
+        lookup(
             AstrologySystem::Western,
-            locale,
-        ) {
-            items.push(transit_item);
-        }
-
-        chart.western.insights = items;
-        Ok(())
-    }
+            RuleType::SunSign,
+            Some(chart.western.sun_sign_key.clone()),
+            None,
+        ),
+        lookup(
+            AstrologySystem::Western,
+            RuleType::MoonSign,
+            Some(chart.western.moon_sign_key.clone()),
+            None,
+        ),
+        lookup(
+            AstrologySystem::Western,
+            RuleType::Lagna,
+            Some(chart.western.rising_sign_key.clone()),
+            None,
+        ),
+    ]
 }
 
 fn build_transit_insight(

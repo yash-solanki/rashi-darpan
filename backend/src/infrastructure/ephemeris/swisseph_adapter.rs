@@ -332,6 +332,7 @@ fn compute_vedic_chart(
         house_system: "Whole Sign (Lahiri)".to_string(),
         planets,
         insights: Vec::new(),
+        dasha: None,
     })
 }
 
