@@ -5,6 +5,7 @@ import type {
   CalculateChartResponse,
   LocaleCode,
 } from "../../types/astro";
+import { DashaSection } from "./DashaSection";
 import { NorthIndianKundliSvg } from "./NorthIndianKundliSvg";
 import { WesternWheelSvg } from "./WesternWheelSvg";
 
@@ -193,7 +194,8 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
 
       {/* Live Current Transits Panel */}
       <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {isVedic && chart.vedic.dasha && <DashaSection dasha={chart.vedic.dasha} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             {t("chart.transitsTitle")}
           </h3>

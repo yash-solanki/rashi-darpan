@@ -39,7 +39,7 @@ export function App() {
           >
             <Routes>
               <Route path="/" element={<HomePage system={system} locale={locale} />} />
-              <Route path="/matching" element={<MatchingPage />} />
+              <Route path="/matching" element={<MatchingPage locale={locale} />} />
               <Route
                 path="/guides"
                 element={<Navigate to={`/guides/${system}/aries`} replace />}
