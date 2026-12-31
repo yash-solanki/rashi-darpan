@@ -83,14 +83,14 @@ export function GuidePage({ locale }: GuidePageProps) {
 
         <Link
           to="/"
-          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400 hover:text-white"
+          className="rounded-lg border border-cosmic-600 bg-cosmic-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-gold-400 hover:text-white"
         >
           {t("guides.backToCalculator")}
         </Link>
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 text-sm text-slate-300">
+        <div className="rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-6 text-sm text-slate-300">
           {t("guides.loading")}
         </div>
       ) : error || !guide ? (
@@ -98,10 +98,10 @@ export function GuidePage({ locale }: GuidePageProps) {
           {error ?? t("guides.error")}
         </div>
       ) : (
-        <article className="space-y-5 rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-lg">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <article className="space-y-5 rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-6 shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 pb-4">
             <div>
-              <h2 className="text-lg font-bold text-amber-300">{guide.title}</h2>
+              <h2 className="text-lg font-bold text-gold-300">{guide.title}</h2>
               <p className="mt-1 text-xs text-slate-400">
                 {t("guides.element")}: <span className="text-slate-200">{guide.element}</span> ·{" "}
                 {t("guides.rulingPlanet")}:{" "}
@@ -110,7 +110,7 @@ export function GuidePage({ locale }: GuidePageProps) {
             </div>
             <Link
               to={`/guides/${alternateSystem}/${guide.signKey}`}
-              className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/20"
+              className="rounded-lg border border-cosmic-600/40 bg-cosmic-600/10 px-3 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-cosmic-600/20"
             >
               {alternateSystem === "vedic"
                 ? t("guides.switchToVedic")
@@ -121,7 +121,7 @@ export function GuidePage({ locale }: GuidePageProps) {
           <p className="text-sm leading-relaxed text-slate-200">{guide.summary}</p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/60 p-4">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
                 {t("chart.strengthsLabel")}
               </h3>
@@ -131,8 +131,8 @@ export function GuidePage({ locale }: GuidePageProps) {
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+            <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/60 p-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-gold-300">
                 {t("chart.watchOutsLabel")}
               </h3>
               <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
@@ -145,7 +145,7 @@ export function GuidePage({ locale }: GuidePageProps) {
         </article>
       )}
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900/60 p-5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
           {t("guides.allSignsHeading")}
         </h3>
@@ -156,8 +156,8 @@ export function GuidePage({ locale }: GuidePageProps) {
               to={`/guides/${system}/${key}`}
               className={`rounded-lg border px-3 py-2 text-center text-xs font-medium transition ${
                 key === signKey
-                  ? "border-amber-400 bg-amber-500/15 text-amber-200"
-                  : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600 hover:text-white"
+                  ? "border-gold-400 bg-gold-500/15 text-gold-200"
+                  : "border-gold-500/20 bg-cosmic-950/70 text-slate-300 hover:border-slate-600 hover:text-white"
               }`}
             >
               {t(`signs.${key}`)}

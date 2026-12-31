@@ -4,7 +4,9 @@
     "subtitle": "Dual-System Swiss Ephemeris Astrology",
     "footerNote": "Powered by pure-Rust Moshier ephemeris · Open-source AGPL-3.0 · Dual systems computed in one request.",
     "navCalculator": "Birth Chart",
-    "navGuides": "Sign Guides"
+    "navGuides": "Sign Guides",
+    "heroTitle": "Your Kundli, Written in the Stars",
+    "heroSubtitle": "Free Vedic & Western birth chart — Lagna, Moon Rashi, Nakshatra and planet positions in Hindi or English."
   },
   "seo": {
     "homeTitle": "Rashi Darpan — Vedic & Western Birth Chart",

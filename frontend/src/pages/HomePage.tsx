@@ -75,6 +75,18 @@ export function HomePage({ system, locale }: HomePageProps) {
 
   return (
     <div className="space-y-6">
+      {/* Brand hero echoes the channel banner so visitors recognise Rashi Darpan.
+          Text stays in i18n so Hindi users get the same welcome. */}
+      <section className="rounded-3xl border border-gold-500/25 bg-cosmic-900/70 px-6 py-8 text-center shadow-card">
+        <p className="text-gold-400" aria-hidden="true">☉ ✦ ☽</p>
+        <h1 className="mt-2 font-display text-3xl font-bold text-gold-200 sm:text-4xl">
+          {t("app.heroTitle")}
+        </h1>
+        <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
+          {t("app.heroSubtitle")}
+        </p>
+      </section>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <BirthDetailsForm

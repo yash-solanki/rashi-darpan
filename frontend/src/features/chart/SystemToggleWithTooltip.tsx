@@ -21,7 +21,7 @@ export function SystemToggleWithTooltip({
       <div
         role="group"
         aria-label={t("system.label")}
-        className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-1"
+        className="inline-flex rounded-lg border border-cosmic-600 bg-cosmic-900 p-1"
       >
         <button
           type="button"
@@ -29,7 +29,7 @@ export function SystemToggleWithTooltip({
           aria-pressed={system === "vedic"}
           className={`rounded-md px-3 py-1 text-xs font-medium transition sm:text-xs ${
             system === "vedic"
-              ? "bg-amber-500 text-slate-950 shadow-sm"
+              ? "bg-gold-gradient text-cosmic-950 shadow-gold"
               : "text-slate-300 hover:text-white"
           }`}
         >
@@ -41,7 +41,7 @@ export function SystemToggleWithTooltip({
           aria-pressed={system === "western"}
           className={`rounded-md px-3 py-1 text-xs font-medium transition sm:text-xs ${
             system === "western"
-              ? "bg-indigo-500 text-white shadow-sm"
+              ? "bg-cosmic-600 text-white shadow-sm"
               : "text-slate-300 hover:text-white"
           }`}
         >
@@ -67,7 +67,7 @@ export function SystemToggleWithTooltip({
               setTooltipOpen(false);
             }
           }}
-          className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+          className="flex h-7 w-7 items-center justify-center rounded-full border border-cosmic-600 bg-cosmic-900 text-xs font-semibold text-slate-300 transition hover:border-slate-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-gold-400"
         >
           ?
         </button>
@@ -76,9 +76,9 @@ export function SystemToggleWithTooltip({
           <div
             id={tooltipId}
             role="tooltip"
-            className="absolute right-0 top-9 z-30 w-72 rounded-xl border border-slate-700 bg-slate-900 p-3.5 text-left shadow-xl sm:w-80"
+            className="absolute right-0 top-9 z-30 w-72 rounded-xl border border-cosmic-600 bg-cosmic-900 p-3.5 text-left shadow-xl sm:w-80"
           >
-            <p className="text-xs font-semibold text-amber-300">
+            <p className="text-xs font-semibold text-gold-300">
               {t("system.tooltipTitle")}
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">

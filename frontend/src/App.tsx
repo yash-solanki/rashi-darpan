@@ -15,7 +15,7 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+      <div className="flex min-h-screen flex-col text-slate-100">
         <Navbar
           system={system}
           source={source}
@@ -27,7 +27,7 @@ export function App() {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
           <Suspense
             fallback={
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-sm text-slate-400">
+              <div className="rounded-2xl border border-gold-500/20 bg-cosmic-900/60 p-6 text-sm text-slate-400">
                 {t("guides.loading")}
               </div>
             }
@@ -47,7 +47,7 @@ export function App() {
           </Suspense>
         </main>
 
-        <footer className="border-t border-slate-900 py-4 text-center text-xs text-slate-500">
+        <footer className="border-t border-gold-500/20 bg-cosmic-950/60 py-4 text-center text-xs text-slate-500">
           {t("app.footerNote")}
         </footer>
       </div>
