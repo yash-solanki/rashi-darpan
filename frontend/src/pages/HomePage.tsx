@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { calculateDualChart } from "../api/client";
-import { AiComingSoonCard } from "../features/ai-advisor/AiComingSoonCard";
 import { BirthDetailsForm } from "../features/chart/BirthDetailsForm";
 import { ChartResultCard } from "../features/chart/ChartResultCard";
 import { usePageMeta } from "../hooks/usePageMeta";
@@ -102,7 +101,6 @@ export function HomePage({ system, locale }: HomePageProps) {
         </div>
       </div>
 
-      <AiComingSoonCard chartId={chart?.id} locale={locale} />
     </div>
   );
 }

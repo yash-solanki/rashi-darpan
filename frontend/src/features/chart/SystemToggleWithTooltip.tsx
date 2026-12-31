@@ -49,19 +49,13 @@ export function SystemToggleWithTooltip({
         </button>
       </div>
 
-      <div
-        className="relative"
-        onMouseEnter={() => setTooltipOpen(true)}
-        onMouseLeave={() => setTooltipOpen(false)}
-      >
+      <div className="relative">
         <button
           type="button"
           aria-label={t("system.tooltipAria")}
           aria-expanded={tooltipOpen}
           aria-describedby={tooltipOpen ? tooltipId : undefined}
           onClick={() => setTooltipOpen((prev) => !prev)}
-          onFocus={() => setTooltipOpen(true)}
-          onBlur={() => setTooltipOpen(false)}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               setTooltipOpen(false);
