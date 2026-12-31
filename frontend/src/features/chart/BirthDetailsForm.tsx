@@ -177,7 +177,7 @@ export function BirthDetailsForm({
   const displayedError = validationError ?? error;
 
   return (
-    <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-5 shadow-lg">
+    <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-5 shadow-sm">
       <h1 className="text-lg font-semibold text-white">{t("form.heading")}</h1>
       <p className="mt-1 text-xs leading-relaxed text-slate-400">
         {t("form.description")}

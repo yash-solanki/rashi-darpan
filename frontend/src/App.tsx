@@ -27,7 +27,7 @@ export function App() {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
           <Suspense
             fallback={
-              <div className="rounded-2xl border border-gold-500/20 bg-cosmic-900/60 p-6 text-sm text-slate-400">
+              <div className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-6 text-sm text-slate-400">
                 {t("guides.loading")}
               </div>
             }

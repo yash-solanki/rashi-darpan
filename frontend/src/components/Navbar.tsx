@@ -30,7 +30,7 @@ export function Navbar({
         : t("system.sourceTz");
 
   return (
-    <header className="sticky top-0 z-20 border-b border-gold-500/20/80 bg-cosmic-950/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-gold-500/20/80 bg-cosmic-950">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3.5 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">

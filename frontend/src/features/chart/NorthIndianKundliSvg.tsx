@@ -80,7 +80,7 @@ export const NorthIndianKundliSvg = memo(function NorthIndianKundliSvg({
   }
 
   return (
-    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/75 p-4">
+    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-gold-300">
         {t("chart.svgTitleVedic")}
       </h3>

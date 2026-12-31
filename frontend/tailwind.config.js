@@ -11,8 +11,8 @@ export default {
       },
       fontFamily: { display: ["Georgia", "'Times New Roman'", "serif"] },
       boxShadow: {
-        gold: "0 0 24px rgba(227, 185, 79, 0.18)",
-        card: "0 18px 40px rgba(0, 0, 0, 0.45)",
+        gold: "0 0 12px rgba(227, 185, 79, 0.16)",
+        card: "0 8px 20px rgba(0, 0, 0, 0.35)",
       },
       backgroundImage: {
         "gold-gradient": "linear-gradient(135deg, #f6e2a8, #e3b94f 55%, #a67c1f)",

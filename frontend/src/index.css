@@ -2,20 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Cosmic backdrop mirrors the channel art: deep navy, purple glow, faint stars.
-   Pure CSS keeps the $0-cost rule and avoids image downloads. */
+/* One static gradient keeps the cosmic look without repainting on scroll.
+   Fixed attachment and many star layers made scrolling repaint every frame. */
 body {
   background-color: #07051a;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(52, 36, 126, 0.55), transparent),
-    radial-gradient(ellipse 60% 40% at 85% 110%, rgba(36, 26, 94, 0.45), transparent),
-    radial-gradient(1px 1px at 12% 22%, rgba(246, 226, 168, 0.8), transparent),
-    radial-gradient(1px 1px at 32% 68%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(1.5px 1.5px at 58% 14%, rgba(246, 226, 168, 0.7), transparent),
-    radial-gradient(1px 1px at 74% 44%, rgba(255, 255, 255, 0.5), transparent),
-    radial-gradient(1px 1px at 90% 78%, rgba(246, 226, 168, 0.6), transparent),
-    radial-gradient(1px 1px at 45% 88%, rgba(255, 255, 255, 0.45), transparent);
-  background-attachment: fixed;
+    radial-gradient(ellipse 90% 480px at 50% -120px, rgba(52, 36, 126, 0.55), transparent),
+    linear-gradient(180deg, #0d0a2e 0%, #07051a 520px);
+  background-repeat: no-repeat;
 }
 
 ::selection {
