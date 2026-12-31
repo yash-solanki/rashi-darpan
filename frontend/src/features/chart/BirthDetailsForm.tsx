@@ -134,7 +134,7 @@ export function BirthDetailsForm({
   const displayedError = validationError ?? error;
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg">
+    <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900/75 p-5 shadow-lg">
       <h1 className="text-lg font-semibold text-white">{t("form.heading")}</h1>
       <p className="mt-1 text-xs leading-relaxed text-slate-400">
         {t("form.description")}
@@ -152,7 +152,7 @@ export function BirthDetailsForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("form.namePlaceholder")}
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
           />
         </div>
 
@@ -167,7 +167,7 @@ export function BirthDetailsForm({
               required
               value={dateOfBirth}
               onChange={(e) => setDateOfBirth(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white focus:border-gold-400 focus:outline-none"
             />
           </div>
           <div>
@@ -180,7 +180,7 @@ export function BirthDetailsForm({
               required
               value={timeOfBirth}
               onChange={(e) => setTimeOfBirth(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white focus:border-gold-400 focus:outline-none"
             />
           </div>
         </div>
@@ -210,14 +210,14 @@ export function BirthDetailsForm({
               window.setTimeout(() => setDropdownOpen(false), 150);
             }}
             placeholder={t("form.cityPlaceholder")}
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
           />
 
           {dropdownOpen && (
             <ul
               id="city-autocomplete-listbox"
               role="listbox"
-              className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-xl"
+              className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-cosmic-600 bg-cosmic-900 py-1 shadow-xl"
             >
               {searchingCities ? (
                 <li className="px-3 py-2 text-xs text-slate-400">
@@ -236,8 +236,8 @@ export function BirthDetailsForm({
                     onMouseDown={() => selectCity(city)}
                     className={`flex cursor-pointer items-center justify-between px-3 py-2 text-xs ${
                       idx === activeIndex
-                        ? "bg-amber-500/20 text-amber-200"
-                        : "text-slate-200 hover:bg-slate-800"
+                        ? "bg-gold-500/20 text-gold-200"
+                        : "text-slate-200 hover:bg-cosmic-800"
                     }`}
                   >
                     <span>
@@ -258,7 +258,7 @@ export function BirthDetailsForm({
           <button
             type="button"
             onClick={() => setShowManualCoords((prev) => !prev)}
-            className="text-xs font-medium text-amber-300/90 underline-offset-2 hover:text-amber-200 hover:underline"
+            className="text-xs font-medium text-gold-300/90 underline-offset-2 hover:text-gold-200 hover:underline"
           >
             {t("form.manualCoordsToggle")} ({latitude}, {longitude})
           </button>
@@ -278,7 +278,7 @@ export function BirthDetailsForm({
                   required
                   value={latitude}
                   onChange={(e) => setLatitude(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-amber-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-slate-200 focus:border-gold-400 focus:outline-none"
                 />
               </div>
               <div>
@@ -294,7 +294,7 @@ export function BirthDetailsForm({
                   required
                   value={longitude}
                   onChange={(e) => setLongitude(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-amber-400 focus:outline-none"
+                  className="mt-1 w-full rounded-lg border border-cosmic-600 bg-cosmic-950 px-3 py-2 text-sm text-slate-200 focus:border-gold-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -313,7 +313,7 @@ export function BirthDetailsForm({
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg bg-gold-gradient px-4 py-2.5 text-sm font-bold text-cosmic-950 shadow-gold transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? t("form.submitting") : t("form.submit")}
         </button>

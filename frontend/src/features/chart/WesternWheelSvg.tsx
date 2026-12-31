@@ -85,7 +85,7 @@ export const WesternWheelSvg = memo(function WesternWheelSvg({
   const mcPos = polarPoint(209, eclipticToSvgRad(western.mcLongitude, asc));
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-4">
+    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950/75 p-4">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
         {t("chart.svgTitleWestern", { houseSystem: western.houseSystem })}
       </h3>
@@ -167,7 +167,7 @@ export const WesternWheelSvg = memo(function WesternWheelSvg({
             x={ascPos.x}
             y={ascPos.y + 3}
             textAnchor="middle"
-            className="fill-amber-300 text-[10px] font-bold"
+            className="fill-gold-300 text-[10px] font-bold"
           >
             ASC
           </text>
@@ -175,7 +175,7 @@ export const WesternWheelSvg = memo(function WesternWheelSvg({
             x={mcPos.x}
             y={mcPos.y + 3}
             textAnchor="middle"
-            className="fill-amber-300 text-[10px] font-bold"
+            className="fill-gold-300 text-[10px] font-bold"
           >
             MC
           </text>
