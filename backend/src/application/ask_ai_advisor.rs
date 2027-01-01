@@ -1,17 +1,21 @@
-//! Grounded AI Astrologer use case with prompt sanitization, response caching,
-//! and per-IP daily rate limiting backed by an exchangeable `AiAdvisor` port.
+//! Grounded AI Astrologer use case with prompt sanitization, bounded chat history,
+//! response caching, and per-IP daily rate limiting backed by an exchangeable `AiAdvisor` port.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::domain::entities::{AiAnswer, AiQuestion, ChartSummary, Locale};
+use crate::domain::entities::{
+    AiAnswer, AiQuestion, AiQuotaStatus, ChartSummary, ChatTurn, Locale,
+};
 use crate::domain::errors::DomainError;
 use crate::domain::ports::AiAdvisor;
 
 const MAX_QUESTION_CHARS: usize = 400;
 const MAX_PLANETS: usize = 12;
 const MAX_CHART_FIELD_CHARS: usize = 80;
+const MAX_HISTORY_TURNS: usize = 6;
+const MAX_HISTORY_MSG_CHARS: usize = 2000;
 const MAX_CACHE_ENTRIES: usize = 512;
 const MAX_TRACKED_IPS: usize = 4096;
 
@@ -38,6 +42,20 @@ impl AskAiAdvisorUseCase {
         }
     }
 
+    // Reads authoritative per-IP usage for the current UTC day so frontend never guesses quota.
+    pub fn quota_status(&self, raw_ip: &str) -> AiQuotaStatus {
+        let today = current_utc_day();
+        let ip = normalize_ip(raw_ip);
+        let mut guard = self.state.lock().expect("ai state mutex poisoned");
+        rollover_day_if_needed(&mut guard, today);
+        let used = guard.ip_counts.get(&ip).copied().unwrap_or(0);
+        AiQuotaStatus {
+            limit: self.daily_limit,
+            used_today: used,
+            remaining_today: self.daily_limit.saturating_sub(used),
+        }
+    }
+
     pub async fn execute(&self, question: AiQuestion) -> Result<AiAnswer, DomainError> {
         let trimmed = question.question.trim();
         if trimmed.is_empty() {
@@ -52,11 +70,13 @@ impl AskAiAdvisorUseCase {
         }
         validate_chart_summary(&question.chart_summary)?;
 
+        let bounded_history = sanitize_history(&question.history);
         let compact_chart = format_compact_chart(&question.chart_summary);
         let cache_key = build_cache_key(
             self.advisor.model_id(),
             question.locale,
             &compact_chart,
+            &bounded_history,
             trimmed,
         );
         let today = current_utc_day();
@@ -69,15 +89,19 @@ impl AskAiAdvisorUseCase {
                 model: self.advisor.model_id().to_string(),
                 cached: true,
                 remaining_today,
+                daily_limit: self.daily_limit,
                 disclaimer: disclaimer_text(question.locale).to_string(),
             });
         }
 
         self.ensure_quota_available(&ip, today, question.locale)?;
 
-        let system_prompt = build_system_prompt(question.locale);
-        let user_prompt = format!("{compact_chart}\nQuestion: {trimmed}");
-        let generated = self.advisor.generate(&system_prompt, &user_prompt).await?;
+        let system_prompt = build_system_prompt(question.locale, &compact_chart);
+        let user_prompt = format!("Question: {trimmed}");
+        let generated = self
+            .advisor
+            .generate(&system_prompt, &bounded_history, &user_prompt)
+            .await?;
 
         let remaining_today = self.record_success(cache_key, generated.clone(), ip, today);
         Ok(AiAnswer {
@@ -85,6 +109,7 @@ impl AskAiAdvisorUseCase {
             model: self.advisor.model_id().to_string(),
             cached: false,
             remaining_today,
+            daily_limit: self.daily_limit,
             disclaimer: disclaimer_text(question.locale).to_string(),
         })
     }
@@ -158,6 +183,27 @@ fn normalize_ip(raw: &str) -> String {
     } else {
         trimmed.to_string()
     }
+}
+
+// Keeps at most the latest 6 prior turns (3 user+assistant exchanges) with bounded message
+// length so follow-up context works reliably without burning free-tier Neuron quota.
+fn sanitize_history(raw: &[ChatTurn]) -> Vec<ChatTurn> {
+    let cleaned: Vec<ChatTurn> = raw
+        .iter()
+        .filter_map(|turn| {
+            let trimmed = turn.content.trim();
+            if trimmed.is_empty() {
+                return None;
+            }
+            let bounded: String = trimmed.chars().take(MAX_HISTORY_MSG_CHARS).collect();
+            Some(ChatTurn {
+                role: turn.role,
+                content: bounded,
+            })
+        })
+        .collect();
+    let start = cleaned.len().saturating_sub(MAX_HISTORY_TURNS);
+    cleaned[start..].to_vec()
 }
 
 // Bounds chart summary length, planet count, and house numbers (1-12) so oversized
@@ -259,16 +305,38 @@ fn format_compact_chart(summary: &ChartSummary) -> String {
     lines.join("\n")
 }
 
-fn build_cache_key(model: &str, locale: Locale, compact_chart: &str, question: &str) -> String {
+fn build_cache_key(
+    model: &str,
+    locale: Locale,
+    compact_chart: &str,
+    history: &[ChatTurn],
+    question: &str,
+) -> String {
     let norm_q: String = question
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase();
-    format!("{model}|{}|{compact_chart}|{norm_q}", locale.as_str())
+    let history_sig: String = history
+        .iter()
+        .map(|t| {
+            let norm_t: String = t
+                .content
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .to_lowercase();
+            format!("{}:{norm_t}", t.role.as_str())
+        })
+        .collect::<Vec<_>>()
+        .join(">");
+    format!(
+        "{model}|{}|{compact_chart}|{history_sig}|{norm_q}",
+        locale.as_str()
+    )
 }
 
-fn build_system_prompt(locale: Locale) -> String {
+fn build_system_prompt(locale: Locale, compact_chart: &str) -> String {
     let lang_rule = match locale {
         Locale::En => "Reply in clear, warm, everyday English.",
         Locale::Hi => {
@@ -278,13 +346,14 @@ fn build_system_prompt(locale: Locale) -> String {
     format!(
         "You are an experienced astrology guide for Rashi Darpan.\n\
          STRICT RULES:\n\
-         1. Base your answer ONLY on the given chart summary and Dasha periods. Never invent extra planets, houses, transits, or dates.\n\
-         2. Reference the relevant placements and active Dasha timing when applicable.\n\
+         1. Base your answer ONLY on the chart summary below, Dasha periods, and the ongoing chat history. Never invent extra planets, houses, transits, or dates.\n\
+         2. Reference the relevant placements and active Dasha timing when answering, and directly continue context for follow-up questions.\n\
          3. Stay calm and encouraging: NO fear-mongering, NO predictions of death, tragedy, or disaster.\n\
          4. NO medical, legal, or financial investment advice.\n\
          5. NEVER suggest buying gemstones, stones, or costly rituals; offer only a simple, free everyday habit/remedy.\n\
          6. Keep the answer around 150-220 words in short, readable paragraphs.\n\
-         7. {lang_rule}"
+         7. {lang_rule}\n\n\
+         Chart Summary:\n{compact_chart}"
     )
 }
 
@@ -316,7 +385,9 @@ fn localized_length_error(locale: Locale) -> String {
 fn localized_quota_error(locale: Locale, limit: u32) -> String {
     match locale {
         Locale::En => {
-            format!("Daily limit reached ({limit} free AI questions per day). Please try again tomorrow.")
+            format!(
+                "Daily limit reached ({limit} free AI questions per day). Please try again tomorrow."
+            )
         }
         Locale::Hi => {
             format!("आज की सीमा ({limit} मुफ्त एआई प्रश्न प्रतिदिन) पूरी हो गई है। कृपया कल फिर प्रयास करें।")
@@ -331,18 +402,20 @@ mod tests {
     use async_trait::async_trait;
 
     use super::*;
-    use crate::domain::entities::{AstrologySystem, CompactPlanet};
+    use crate::domain::entities::{AstrologySystem, ChatTurnRole, CompactPlanet};
 
     struct MockAdvisor {
         calls: AtomicUsize,
-        last_user_prompt: Mutex<String>,
+        last_system_prompt: Mutex<String>,
+        last_history: Mutex<Vec<ChatTurn>>,
     }
 
     impl MockAdvisor {
         fn new() -> Self {
             Self {
                 calls: AtomicUsize::new(0),
-                last_user_prompt: Mutex::new(String::new()),
+                last_system_prompt: Mutex::new(String::new()),
+                last_history: Mutex::new(Vec::new()),
             }
         }
     }
@@ -355,11 +428,13 @@ mod tests {
 
         async fn generate(
             &self,
-            _system_prompt: &str,
-            user_prompt: &str,
+            system_prompt: &str,
+            history: &[ChatTurn],
+            _user_prompt: &str,
         ) -> Result<String, DomainError> {
             self.calls.fetch_add(1, Ordering::SeqCst);
-            *self.last_user_prompt.lock().unwrap() = user_prompt.to_string();
+            *self.last_system_prompt.lock().unwrap() = system_prompt.to_string();
+            *self.last_history.lock().unwrap() = history.to_vec();
             Ok("Grounded answer based on Virgo Lagna and Mercury-Venus Dasha.".to_string())
         }
     }
@@ -398,6 +473,7 @@ mod tests {
         let q = AiQuestion {
             chart_summary: sample_summary(),
             question: "  When will my career improve? ".to_string(),
+            history: Vec::new(),
             locale: Locale::En,
             client_ip: "203.0.113.10".to_string(),
         };
@@ -405,9 +481,10 @@ mod tests {
         let first = use_case.execute(q.clone()).await.unwrap();
         assert!(!first.cached);
         assert_eq!(first.remaining_today, 4);
+        assert_eq!(first.daily_limit, 5);
         assert_eq!(mock.calls.load(Ordering::SeqCst), 1);
 
-        let prompt = mock.last_user_prompt.lock().unwrap().clone();
+        let prompt = mock.last_system_prompt.lock().unwrap().clone();
         assert!(prompt.contains("Kanya (Virgo)"));
         assert!(prompt.contains("Revati Pada 3"));
         assert!(!prompt.contains("1995-"));
@@ -425,27 +502,32 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn enforces_five_questions_per_day_per_ip() {
+    async fn enforces_five_questions_per_day_per_ip_and_reports_quota() {
         let mock = Arc::new(MockAdvisor::new());
         let use_case = AskAiAdvisorUseCase::new(mock, 5);
+
+        assert_eq!(use_case.quota_status("198.51.100.7").remaining_today, 5);
 
         for i in 1..=5 {
             let res = use_case
                 .execute(AiQuestion {
                     chart_summary: sample_summary(),
                     question: format!("Question number {i}?"),
+                    history: Vec::new(),
                     locale: Locale::En,
                     client_ip: "198.51.100.7".to_string(),
                 })
                 .await
                 .unwrap();
             assert_eq!(res.remaining_today, 5 - i);
+            assert_eq!(use_case.quota_status("198.51.100.7").remaining_today, 5 - i);
         }
 
         let sixth = use_case
             .execute(AiQuestion {
                 chart_summary: sample_summary(),
                 question: "Question number 6?".to_string(),
+                history: Vec::new(),
                 locale: Locale::En,
                 client_ip: "198.51.100.7".to_string(),
             })
@@ -458,12 +540,63 @@ mod tests {
             .execute(AiQuestion {
                 chart_summary: sample_summary(),
                 question: "Question number 6?".to_string(),
+                history: Vec::new(),
                 locale: Locale::Hi,
                 client_ip: "198.51.100.8".to_string(),
             })
             .await
             .unwrap();
         assert_eq!(other_ip.remaining_today, 4);
+    }
+
+    #[tokio::test]
+    async fn caps_conversation_history_and_separates_follow_up_cache_keys() {
+        let mock = Arc::new(MockAdvisor::new());
+        let use_case = AskAiAdvisorUseCase::new(mock.clone(), 5);
+
+        let long_history: Vec<ChatTurn> = (1..=10)
+            .map(|i| ChatTurn {
+                role: if i % 2 == 1 {
+                    ChatTurnRole::User
+                } else {
+                    ChatTurnRole::Assistant
+                },
+                content: format!("Turn {i}"),
+            })
+            .collect();
+
+        use_case
+            .execute(AiQuestion {
+                chart_summary: sample_summary(),
+                question: "Uske baad kya hoga?".to_string(),
+                history: long_history,
+                locale: Locale::Hi,
+                client_ip: "203.0.113.11".to_string(),
+            })
+            .await
+            .unwrap();
+
+        let forwarded = mock.last_history.lock().unwrap().clone();
+        assert_eq!(forwarded.len(), MAX_HISTORY_TURNS);
+        assert_eq!(forwarded[0].content, "Turn 5");
+        assert_eq!(forwarded[5].content, "Turn 10");
+
+        // Same follow-up question under different prior turn does not falsely hit previous cache.
+        let second = use_case
+            .execute(AiQuestion {
+                chart_summary: sample_summary(),
+                question: "Uske baad kya hoga?".to_string(),
+                history: vec![ChatTurn {
+                    role: ChatTurnRole::User,
+                    content: "Different topic".to_string(),
+                }],
+                locale: Locale::Hi,
+                client_ip: "203.0.113.11".to_string(),
+            })
+            .await
+            .unwrap();
+        assert!(!second.cached);
+        assert_eq!(mock.calls.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]
@@ -475,6 +608,7 @@ mod tests {
             .execute(AiQuestion {
                 chart_summary: sample_summary(),
                 question: "   ".to_string(),
+                history: Vec::new(),
                 locale: Locale::En,
                 client_ip: "127.0.0.1".to_string(),
             })
@@ -486,6 +620,7 @@ mod tests {
             .execute(AiQuestion {
                 chart_summary: sample_summary(),
                 question: "a".repeat(MAX_QUESTION_CHARS + 1),
+                history: Vec::new(),
                 locale: Locale::Hi,
                 client_ip: "127.0.0.1".to_string(),
             })
@@ -512,6 +647,7 @@ mod tests {
             .execute(AiQuestion {
                 chart_summary: too_many_planets,
                 question: "Career?".to_string(),
+                history: Vec::new(),
                 locale: Locale::En,
                 client_ip: "127.0.0.1".to_string(),
             })
@@ -525,6 +661,7 @@ mod tests {
             .execute(AiQuestion {
                 chart_summary: bad_house,
                 question: "Career?".to_string(),
+                history: Vec::new(),
                 locale: Locale::En,
                 client_ip: "127.0.0.1".to_string(),
             })
@@ -538,6 +675,7 @@ mod tests {
             .execute(AiQuestion {
                 chart_summary: long_field,
                 question: "Career?".to_string(),
+                history: Vec::new(),
                 locale: Locale::En,
                 client_ip: "127.0.0.1".to_string(),
             })

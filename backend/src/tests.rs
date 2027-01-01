@@ -11,8 +11,8 @@ use serde_json::Value;
 use tower::ServiceExt;
 
 use crate::domain::entities::{
-    AiQuestion, AstrologySystem, BirthInput, ChartSummary, CompactPlanet, Locale, ResolvedTime,
-    ZodiacSign,
+    AiQuestion, AstrologySystem, BirthInput, ChartSummary, ChatTurn, CompactPlanet, Locale,
+    ResolvedTime, ZodiacSign,
 };
 use crate::domain::errors::DomainError;
 use crate::domain::math::{nakshatra_and_pada, normalize_longitude, whole_sign_house};
@@ -221,6 +221,7 @@ async fn application_city_search_and_bilingual_dual_chart() {
                 antardasha: Some("Venus (2026-01-01 to 2028-11-01)".to_string()),
             },
             question: "What does Jupiter mean in my chart?".to_string(),
+            history: Vec::new(),
             locale: Locale::En,
             client_ip: "127.0.0.1".to_string(),
         })
@@ -305,9 +306,13 @@ impl AiAdvisor for StubHttpAdvisor {
     async fn generate(
         &self,
         _system_prompt: &str,
-        _user_prompt: &str,
+        history: &[ChatTurn],
+        user_prompt: &str,
     ) -> Result<String, DomainError> {
-        Ok("Sample grounded guidance.".to_string())
+        Ok(format!(
+            "Sample grounded guidance (turns={}) for {user_prompt}",
+            history.len()
+        ))
     }
 }
 
@@ -318,9 +323,9 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
         "http://localhost:5173",
     );
 
-    let make_req = |q: &str, spoof_idx: usize| {
+    let make_req = |q: &str, spoof_idx: usize, history_json: &str| {
         let payload = format!(
-            r#"{{"chartSummary":{{"system":"vedic","lagnaOrRising":"Kanya (Virgo)","sunSign":"Karka (Cancer)","moonSign":"Meena (Pisces)","nakshatra":"Revati Pada 3","planets":[]}},"question":"{q}","locale":"en"}}"#
+            r#"{{"chartSummary":{{"system":"vedic","lagnaOrRising":"Kanya (Virgo)","sunSign":"Karka (Cancer)","moonSign":"Meena (Pisces)","nakshatra":"Revati Pada 3","planets":[]}},"question":"{q}","history":{history_json},"locale":"en"}}"#
         );
         Request::builder()
             .method("POST")
@@ -336,10 +341,38 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
             .unwrap()
     };
 
+    let check_quota = |expected: u32| {
+        let app_ref = app.clone();
+        async move {
+            let res = app_ref
+                .oneshot(
+                    Request::builder()
+                        .uri("/api/v1/ai/quota")
+                        .header("x-forwarded-for", "10.0.0.99, 203.0.113.55")
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::OK);
+            let bytes = res.into_body().collect().await.unwrap().to_bytes();
+            let json: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(json["limit"], 5);
+            assert_eq!(json["remainingToday"], expected);
+        }
+    };
+
+    check_quota(5).await;
+
     for i in 1..=5 {
+        let hist = if i == 3 {
+            r#"[{"role":"user","content":"Hi"},{"role":"assistant","content":"Hello"}]"#
+        } else {
+            "[]"
+        };
         let res = app
             .clone()
-            .oneshot(make_req(&format!("Question {i}"), i))
+            .oneshot(make_req(&format!("Question {i}"), i, hist))
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
@@ -347,12 +380,17 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
         let json: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(json["cached"], false);
         assert_eq!(json["remainingToday"], 5 - i);
+        assert_eq!(json["dailyLimit"], 5);
+        if i == 3 {
+            assert!(json["answer"].as_str().unwrap().contains("turns=2"));
+        }
+        check_quota((5 - i) as u32).await;
     }
 
     // Identical question hits cache even when daily unique quota is exhausted.
     let cached_res = app
         .clone()
-        .oneshot(make_req("Question 1", 9))
+        .oneshot(make_req("Question 1", 9, "[]"))
         .await
         .unwrap();
     assert_eq!(cached_res.status(), StatusCode::OK);
@@ -361,7 +399,7 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
     assert_eq!(cached_json["cached"], true);
 
     // 6th distinct question returns 429 rate_limited despite spoofed headers.
-    let blocked_res = app.oneshot(make_req("Question 6", 6)).await.unwrap();
+    let blocked_res = app.oneshot(make_req("Question 6", 6, "[]")).await.unwrap();
     assert_eq!(blocked_res.status(), StatusCode::TOO_MANY_REQUESTS);
     let blocked_bytes = blocked_res.into_body().collect().await.unwrap().to_bytes();
     let blocked_json: Value = serde_json::from_slice(&blocked_bytes).unwrap();

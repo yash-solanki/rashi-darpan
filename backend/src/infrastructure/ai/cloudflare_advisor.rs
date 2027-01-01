@@ -9,11 +9,13 @@ use serde::Serialize;
 use serde_json::Value;
 use tracing::warn;
 
+use crate::domain::entities::ChatTurn;
 use crate::domain::errors::DomainError;
 use crate::domain::ports::AiAdvisor;
 
 pub struct CloudflareAiAdvisor {
     client: Client,
+    base_url: String,
     account_id: String,
     api_token: String,
     model: String,
@@ -32,7 +34,7 @@ struct GemmaThinkingKwargs {
 
 #[derive(Serialize)]
 struct GemmaRunBody<'a> {
-    messages: [Message<'a>; 2],
+    messages: Vec<Message<'a>>,
     chat_template_kwargs: GemmaThinkingKwargs,
     max_completion_tokens: u32,
     temperature: f32,
@@ -40,19 +42,20 @@ struct GemmaRunBody<'a> {
 
 #[derive(Serialize)]
 struct StandardRunBody<'a> {
-    messages: [Message<'a>; 2],
+    messages: Vec<Message<'a>>,
     max_tokens: u32,
     temperature: f32,
 }
 
 impl CloudflareAiAdvisor {
-    pub fn new(account_id: String, api_token: String, model: String) -> Self {
+    pub fn new(base_url: String, account_id: String, api_token: String, model: String) -> Self {
         let client = Client::builder()
             .timeout(Duration::from_secs(25))
             .build()
             .expect("failed to build reqwest client for Cloudflare AI");
         Self {
             client,
+            base_url,
             account_id,
             api_token,
             model,
@@ -69,23 +72,29 @@ impl AiAdvisor for CloudflareAiAdvisor {
     async fn generate(
         &self,
         system_prompt: &str,
+        history: &[ChatTurn],
         user_prompt: &str,
     ) -> Result<String, DomainError> {
         let url = format!(
-            "https://api.cloudflare.com/client/v4/accounts/{}/ai/run/{}",
-            self.account_id, self.model
+            "{}/accounts/{}/ai/run/{}",
+            self.base_url, self.account_id, self.model
         );
 
-        let messages = [
-            Message {
-                role: "system",
-                content: system_prompt,
-            },
-            Message {
-                role: "user",
-                content: user_prompt,
-            },
-        ];
+        let mut messages = Vec::with_capacity(history.len() + 2);
+        messages.push(Message {
+            role: "system",
+            content: system_prompt,
+        });
+        for turn in history {
+            messages.push(Message {
+                role: turn.role.as_str(),
+                content: &turn.content,
+            });
+        }
+        messages.push(Message {
+            role: "user",
+            content: user_prompt,
+        });
 
         // Gemma 4 defaults to reasoning mode and can hit token caps on long Hindi replies;
         // disabling thinking keeps answers grounded, fast (~4s), and low-Neuron (~10/query).

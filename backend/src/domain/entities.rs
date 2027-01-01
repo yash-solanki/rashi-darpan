@@ -326,10 +326,32 @@ pub struct ChartSummary {
     pub antardasha: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChatTurnRole {
+    User,
+    Assistant,
+}
+
+impl ChatTurnRole {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::User => "user",
+            Self::Assistant => "assistant",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChatTurn {
+    pub role: ChatTurnRole,
+    pub content: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AiQuestion {
     pub chart_summary: ChartSummary,
     pub question: String,
+    pub history: Vec<ChatTurn>,
     pub locale: Locale,
     pub client_ip: String,
 }
@@ -340,5 +362,13 @@ pub struct AiAnswer {
     pub model: String,
     pub cached: bool,
     pub remaining_today: u32,
+    pub daily_limit: u32,
     pub disclaimer: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AiQuotaStatus {
+    pub limit: u32,
+    pub used_today: u32,
+    pub remaining_today: u32,
 }

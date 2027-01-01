@@ -85,6 +85,7 @@ pub fn build_app_state_with_ai(
 fn resolve_ai_advisor(cfg: &AppConfig) -> Arc<dyn AiAdvisor> {
     match (&cfg.cloudflare_account_id, &cfg.cloudflare_api_token) {
         (Some(account_id), Some(api_token)) => Arc::new(CloudflareAiAdvisor::new(
+            cfg.cloudflare_ai_base_url.clone(),
             account_id.clone(),
             api_token.clone(),
             cfg.cloudflare_ai_model.clone(),
