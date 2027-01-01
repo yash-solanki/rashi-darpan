@@ -33,6 +33,7 @@ export function HomePage({ system, locale }: HomePageProps) {
   const [initialDetails, setInitialDetails] = useState<KundliDetails | null>(null);
   const [currentDetails, setCurrentDetails] = useState<KundliDetails | null>(null);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const [formCollapsed, setFormCollapsed] = useState(false);
   const { user } = useAuth();
   const { hash } = useLocation();
   const activeLocaleRef = useRef(locale);
@@ -88,6 +89,7 @@ export function HomePage({ system, locale }: HomePageProps) {
   // Menu "My Kundlis" lands on the saved-profiles section.
   useEffect(() => {
     if (hash === "#my-kundlis") {
+      setFormCollapsed(false);
       document.getElementById("my-kundlis")?.scrollIntoView({ behavior: "smooth" });
     }
   }, [hash]);
@@ -105,6 +107,7 @@ export function HomePage({ system, locale }: HomePageProps) {
       const response = await calculateDualChart(payload);
       scrollToResultsRef.current = true;
       setStale(false);
+      setFormCollapsed(true);
       setChart(response);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("form.errorGeneric"));
@@ -126,6 +129,7 @@ export function HomePage({ system, locale }: HomePageProps) {
     setInitialDetails(null);
     setCurrentDetails(null);
     setChart(null);
+    setFormCollapsed(false);
     setLastRequest(null);
     setStale(false);
     setFormKey((key) => key + 1);
@@ -135,7 +139,7 @@ export function HomePage({ system, locale }: HomePageProps) {
     <div className="space-y-6">
       {/* Brand hero echoes the channel banner so visitors recognise Rashi Darpan.
           Text stays in i18n so Hindi users get the same welcome. */}
-      <section className="rounded-3xl border border-gold-500/25 bg-cosmic-900 px-4 py-6 sm:px-6 sm:py-8 text-center shadow-card">
+      <section className={`rounded-3xl border border-gold-500/25 bg-cosmic-900 px-4 text-center shadow-card sm:px-6 ${chart ? "hidden py-6 sm:block sm:py-8" : "py-6 sm:py-8"}`}>
         <p className="text-gold-400" aria-hidden="true">☉ ✦ ☽</p>
         <h1 className="mt-2 font-display text-3xl font-bold text-gold-200 sm:text-4xl">
           {t("app.heroTitle")}
@@ -147,6 +151,27 @@ export function HomePage({ system, locale }: HomePageProps) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-4">
+          {/* On mobile the form collapses to one line after a result, so
+              the kundli is not buried under a screen of inputs. */}
+          {formCollapsed && chart && lastRequest && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-gold-500/20 bg-cosmic-900 px-4 py-3 lg:hidden">
+              <p className="min-w-0 truncate text-sm font-medium text-slate-200">
+                {t("form.detailsSummary", {
+                  name: lastRequest.name,
+                  date: lastRequest.dateOfBirth,
+                  place: lastRequest.placeOfBirth,
+                })}
+              </p>
+              <button
+                type="button"
+                onClick={() => setFormCollapsed(false)}
+                className="min-h-11 shrink-0 rounded-full border border-gold-500/30 px-4 py-2 text-sm font-medium text-gold-200"
+              >
+                {t("form.editDetails")}
+              </button>
+            </div>
+          )}
+          <div className={formCollapsed && chart ? "hidden space-y-4 lg:block" : "space-y-4"}>
           <ProfileBar
             currentDetails={currentDetails}
             activeId={activeProfileId}
@@ -166,6 +191,7 @@ export function HomePage({ system, locale }: HomePageProps) {
           {loading && (
             <p className="mt-3 animate-pulse text-sm text-gold-300">{t("form.slowHint")}</p>
           )}
+          </div>
         </div>
 
         <div className="scroll-mt-24 lg:col-span-8" ref={resultsRef}>
