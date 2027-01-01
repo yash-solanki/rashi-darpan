@@ -39,7 +39,7 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
 
   if (!chart) {
     return (
-      <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 shadow-sm sm:p-6">
+      <section className="rounded-3xl border border-gold-500/20 bg-cosmic-900 p-5 shadow-sm sm:p-8">
         <h2 className="text-lg font-semibold text-white">{t("chart.emptyTitle")}</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
           {t("chart.emptyBody")}
@@ -60,7 +60,7 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
   ];
 
   return (
-    <section className="rounded-2xl border border-gold-500/20 bg-cosmic-900 p-4 shadow-sm sm:p-6">
+    <section className="rounded-3xl border border-gold-500/20 bg-cosmic-900 p-5 shadow-sm sm:p-8">
       {stale && (
         <p role="status" className="mb-4 rounded-lg border border-amber-500/40 bg-amber-950/50 px-3 py-2 text-xs text-amber-200">
           {t("chart.staleNotice")}
@@ -80,7 +80,7 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
         role="tabpanel"
         id={`result-panel-${tab}`}
         aria-labelledby={`result-tab-${tab}`}
-        className="pt-4"
+        className="pt-6"
       >
         {tab === "overview" && (
           <OverviewPanel chart={chart} isVedic={isVedic} onOpenTab={setActiveTab} />
@@ -124,7 +124,7 @@ function ResultHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 pb-4">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gold-500/20 pb-5">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -140,12 +140,12 @@ function ResultHeader({
             {t("chart.tzBadge", { timezone: chart.timezone, utc: chart.birthUtc })}
           </span>
         </div>
-        <p className="mt-1.5 text-xs font-medium text-slate-300">{chart.name}</p>
+        <p className="mt-3 text-lg font-semibold text-white">{chart.name}</p>
         {resolvedPlace && (
-          <p className="mt-0.5 text-xs text-gold-300/90">{resolvedPlace}</p>
+          <p className="mt-1 text-sm text-gold-300/90">{resolvedPlace}</p>
         )}
       </div>
-      <p className="text-xs text-slate-400">{t("chart.instantSwitchHint")}</p>
+      <p className="hidden max-w-44 text-right text-xs leading-relaxed text-slate-400 sm:block">{t("chart.instantSwitchHint")}</p>
     </div>
   );
 }
@@ -164,8 +164,8 @@ function OverviewPanel({
   const { t } = useTranslation();
   const insights = isVedic ? chart.vedic.insights : chart.western.insights;
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {isVedic ? (
           <>
             <SummaryTile label={t("chart.vedicSummary.lagna")} value={chart.vedic.lagna} />
@@ -204,7 +204,7 @@ function OverviewPanel({
             key={id}
             type="button"
             onClick={() => onOpenTab(id)}
-            className="min-h-11 rounded-full border border-gold-500/30 px-4 py-2 text-sm font-medium text-gold-200 hover:bg-cosmic-800"
+            className="min-h-12 rounded-full border border-gold-500/30 px-4 py-2 text-sm font-medium text-gold-200 hover:bg-cosmic-800"
           >
             {t(`chart.tabs.${id}`)} →
           </button>
@@ -234,14 +234,14 @@ function CurrentDashaChip({
   if (!maha || !antar) return null;
   const lord = (key: string) => t(`dasha.lords.${key}`, { defaultValue: key });
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold-400/40 bg-cosmic-950 px-3.5 py-3">
-      <p className="text-sm font-semibold text-gold-200">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-400/40 bg-cosmic-950 px-5 py-4">
+      <p className="text-base font-semibold text-gold-200">
         {t("chart.currentDasha", { maha: lord(maha.lord), antar: lord(antar.lord) })}
       </p>
       <button
         type="button"
         onClick={() => onOpenTab("dasha")}
-        className="min-h-11 rounded-full bg-gold-gradient px-4 py-2 text-sm font-bold text-cosmic-950"
+        className="min-h-12 rounded-full bg-gold-gradient px-4 py-2 text-sm font-bold text-cosmic-950"
       >
         {t("chart.viewDasha")} →
       </button>
@@ -256,25 +256,25 @@ function InsightsList({ insights }: { insights: InsightItem[] }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? insights : insights.slice(0, 3);
   return (
-    <div className="space-y-3 rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+    <div className="rounded-2xl border border-gold-500/20 bg-cosmic-950 px-5 py-2">
+      <h3 className="py-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
         {t("chart.insightsTitle")}
       </h3>
       {visible.map((insight, idx) => (
         <article
           key={`${insight.ruleType}-${idx}`}
-          className="rounded-lg border border-gold-500/20 bg-cosmic-900 p-3.5"
+          className="border-t border-gold-500/10 py-4"
         >
-          <h4 className="text-xs font-semibold text-gold-300">{insight.title}</h4>
-          <p className="mt-1 text-xs leading-relaxed text-slate-200">{insight.summary}</p>
+          <h4 className="text-sm font-semibold text-gold-300">{insight.title}</h4>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{insight.summary}</p>
           {insight.strengths.length > 0 && (
-            <p className="mt-2 text-[11px] text-emerald-300/90">
+            <p className="mt-2.5 text-xs leading-relaxed text-emerald-300/90">
               <span className="font-semibold">{t("chart.strengthsLabel")}: </span>
               {insight.strengths.join(" · ")}
             </p>
           )}
           {insight.watchOuts.length > 0 && (
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
               <span className="font-semibold">{t("chart.watchOutsLabel")}: </span>
               {insight.watchOuts.join(" · ")}
             </p>
@@ -285,7 +285,7 @@ function InsightsList({ insights }: { insights: InsightItem[] }) {
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="min-h-11 text-sm font-medium text-gold-200"
+          className="min-h-12 text-sm font-medium text-gold-200"
         >
           {expanded ? t("chart.showFewerInsights") : t("chart.showAllInsights")}
         </button>
@@ -306,29 +306,29 @@ function PlanetsPanel({
   const { t } = useTranslation();
   return (
     <div>
-      <h3 className="text-sm font-semibold text-white">{t("chart.tableTitle")}</h3>
-      <div className="mt-3 overflow-x-auto rounded-xl border border-gold-500/20">
-        <table className="min-w-[560px] divide-y divide-slate-800 text-left text-xs">
+      <h3 className="text-lg font-semibold text-white">{t("chart.tableTitle")}</h3>
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-gold-500/20">
+        <table className="min-w-[560px] divide-y divide-slate-800 text-left text-sm">
           <thead className="bg-cosmic-950 text-slate-400">
             <tr>
-              <th className="px-3 py-2.5 font-medium">{t("chart.columns.planet")}</th>
-              <th className="px-3 py-2.5 font-medium">{t("chart.columns.sign")}</th>
-              <th className="px-3 py-2.5 font-medium">{t("chart.columns.degree")}</th>
-              <th className="px-3 py-2.5 font-medium">{t("chart.columns.house")}</th>
-              <th className="px-3 py-2.5 font-medium">{t("chart.columns.retrograde")}</th>
+              <th className="px-4 py-3 font-medium">{t("chart.columns.planet")}</th>
+              <th className="px-4 py-3 font-medium">{t("chart.columns.sign")}</th>
+              <th className="px-4 py-3 font-medium">{t("chart.columns.degree")}</th>
+              <th className="px-4 py-3 font-medium">{t("chart.columns.house")}</th>
+              <th className="px-4 py-3 font-medium">{t("chart.columns.retrograde")}</th>
               {isVedic && (
-                <th className="px-3 py-2.5 font-medium">{t("chart.columns.nakshatra")}</th>
+                <th className="px-4 py-3 font-medium">{t("chart.columns.nakshatra")}</th>
               )}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70 bg-cosmic-900 text-slate-200">
             {planets.map((planet) => (
               <tr key={planet.key}>
-                <td className="px-3 py-2 font-medium text-white">{planet.name}</td>
-                <td className="px-3 py-2">{planet.sign}</td>
-                <td className="px-3 py-2 tabular-nums">{planet.degreeDisplay}</td>
-                <td className="px-3 py-2 tabular-nums">{planet.house}</td>
-                <td className="px-3 py-2">
+                <td className="px-4 py-3 font-medium text-white">{planet.name}</td>
+                <td className="px-4 py-3">{planet.sign}</td>
+                <td className="px-4 py-3 tabular-nums">{planet.degreeDisplay}</td>
+                <td className="px-4 py-3 tabular-nums">{planet.house}</td>
+                <td className="px-4 py-3">
                   {planet.retrograde ? (
                     <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-medium text-rose-300">
                       {t("chart.retrogradeYes")}
@@ -338,7 +338,7 @@ function PlanetsPanel({
                   )}
                 </td>
                 {isVedic && (
-                  <td className="px-3 py-2 text-slate-300">
+                  <td className="px-4 py-3 text-slate-300">
                     {planet.nakshatra ? `${planet.nakshatra} (${planet.pada ?? 1})` : "—"}
                   </td>
                 )}
@@ -362,20 +362,20 @@ function GocharPanel({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-xl border border-gold-500/20 bg-cosmic-950 p-4">
+    <div className="rounded-2xl border border-gold-500/20 bg-cosmic-950 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
           {t("chart.transitsTitle")}
         </h3>
         <span className="text-[11px] text-slate-500">
           {t("chart.transitsObserved", { utc: observedUtc })}
         </span>
       </div>
-      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {transits.map((tr) => (
           <div
             key={tr.planetKey}
-            className="rounded-lg border border-gold-500/20 bg-cosmic-900 p-3 text-xs"
+            className="rounded-xl border border-gold-500/15 bg-cosmic-900 p-4 text-sm"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-white">
@@ -387,7 +387,7 @@ function GocharPanel({
                 </span>
               )}
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">{tr.highlight}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">{tr.highlight}</p>
           </div>
         ))}
       </div>
@@ -397,9 +397,9 @@ function GocharPanel({
 
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-gold-500/20 bg-cosmic-950 p-3.5">
-      <p className="text-[11px] text-slate-400">{label}</p>
-      <p className="mt-1 break-words text-sm font-semibold text-white">{value}</p>
+    <div className="min-w-0 rounded-2xl border border-gold-500/20 bg-cosmic-950 p-4 sm:p-5">
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="mt-2 break-words text-base font-semibold text-white">{value}</p>
     </div>
   );
 }
