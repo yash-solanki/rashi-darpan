@@ -52,7 +52,7 @@ export function ResultTabs({ tabs, activeId, onChange, label }: ResultTabsProps)
               aria-controls={`result-panel-${tab.id}`}
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={`min-h-12 shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
+              className={`min-h-12 shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium ${
                 active
                   ? "border-gold-400 bg-gold-gradient font-bold text-cosmic-950"
                   : "border-gold-500/30 bg-cosmic-950 text-slate-300 hover:text-white"
