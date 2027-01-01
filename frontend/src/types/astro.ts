@@ -79,10 +79,18 @@ export interface VedicChart {
   dasha?: VimshottariDasha;
 }
 
+export interface Pratyantardasha {
+  lord: string;
+  start: string;
+  end: string;
+}
+
 export interface Antardasha {
   lord: string;
   start: string;
   end: string;
+  // Optional so an older backend response still renders without crashing.
+  pratyantardashas?: Pratyantardasha[];
 }
 
 export interface Mahadasha {

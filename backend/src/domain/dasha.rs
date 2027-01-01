@@ -15,10 +15,18 @@ pub const DASHA_LORDS: [(&str, f64); 9] = [
 ];
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct Pratyantardasha {
+    pub lord: &'static str,
+    pub start: String,
+    pub end: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Antardasha {
     pub lord: &'static str,
     pub start: String,
     pub end: String,
+    pub pratyantardashas: Vec<Pratyantardasha>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -124,6 +132,32 @@ fn antardashas(
                 lord,
                 start: format_date(cursor.max(start_days).round() as i64),
                 end: format_date(end.round() as i64),
+                pratyantardashas: pratyantardashas(maha_idx + j, cursor, dur, start_days),
+            });
+        }
+        cursor = end;
+    }
+    out
+}
+
+// Pratyantardashas split an antardasha the same proportional way, starting
+// from the antardasha lord; a birth-truncated antardasha shows only its tail.
+fn pratyantardashas(
+    antar_idx: usize,
+    antar_start_days: f64,
+    antar_years: f64,
+    shown_from_days: f64,
+) -> Vec<Pratyantardasha> {
+    let mut cursor = antar_start_days;
+    let mut out = Vec::new();
+    for k in 0..9 {
+        let (lord, years) = DASHA_LORDS[(antar_idx + k) % 9];
+        let end = cursor + antar_years * years / 120.0 * 365.25;
+        if end > shown_from_days {
+            out.push(Pratyantardasha {
+                lord,
+                start: format_date(cursor.max(shown_from_days).round() as i64),
+                end: format_date(end.round() as i64),
             });
         }
         cursor = end;
@@ -192,6 +226,39 @@ mod tests {
         assert_eq!(d.starting_lord, "ketu");
         assert_eq!(d.periods.len(), 9);
         assert_eq!(d.periods[1].antardashas.len(), 9);
+    }
+
+    #[test]
+    fn pratyantardashas_split_each_antardasha() {
+        let d = vimshottari("2000-01-01", 10.0).unwrap(); // Ketu, then Venus
+        let venus = &d.periods[1];
+        for antar in &venus.antardashas {
+            assert_eq!(antar.pratyantardashas.len(), 9);
+            // Sequence starts from the antardasha's own lord, dates tile it.
+            assert_eq!(antar.pratyantardashas[0].lord, antar.lord);
+            assert_eq!(antar.pratyantardashas[0].start, antar.start);
+            assert_eq!(antar.pratyantardashas[8].end, antar.end);
+        }
+        // Venus/Venus/Venus: 20y * 20/120 * 20/120 = 0.556y, about 203 days.
+        let first = &venus.antardashas[0].pratyantardashas[0];
+        assert_eq!(first.lord, "venus");
+        let days = |s: &str| {
+            let p: Vec<i64> = s.split('-').map(|v| v.parse().unwrap()).collect();
+            days_from_civil(p[0], p[1] as u32, p[2] as u32)
+        };
+        assert!((days(&first.end) - days(&first.start) - 203).abs() <= 1);
+    }
+
+    #[test]
+    fn partial_first_period_pratyantardashas_start_at_birth() {
+        let d = vimshottari("1995-08-15", 358.0).unwrap();
+        let first_antar = &d.periods[0].antardashas[0];
+        assert_eq!(first_antar.start, "1995-08-15");
+        assert_eq!(first_antar.pratyantardashas[0].start, "1995-08-15");
+        assert!(first_antar
+            .pratyantardashas
+            .iter()
+            .all(|p| p.start.as_str() >= "1995-08-15" && p.end > p.start));
     }
 
     #[test]
