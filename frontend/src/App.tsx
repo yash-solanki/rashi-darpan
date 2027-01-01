@@ -18,7 +18,7 @@ const MatchingPage = lazy(() =>
 
 export function App() {
   const { t } = useTranslation();
-  const { system, setSystem, source, locale, setLocale } = useUserPreferences();
+  const { system, setSystem, locale, setLocale } = useUserPreferences();
 
   return (
     <AuthProvider>
@@ -26,9 +26,7 @@ export function App() {
       <div className="flex min-h-screen flex-col text-slate-100">
         <Navbar
           system={system}
-          source={source}
           locale={locale}
-          onSystemChange={setSystem}
           onLocaleChange={setLocale}
         />
 
@@ -41,7 +39,10 @@ export function App() {
             }
           >
             <Routes>
-              <Route path="/" element={<HomePage system={system} locale={locale} />} />
+              <Route
+                path="/"
+                element={<HomePage system={system} onSystemChange={setSystem} locale={locale} />}
+              />
               <Route path="/matching" element={<MatchingPage locale={locale} />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/privacy" element={<LegalPage pageKey="privacy" />} />

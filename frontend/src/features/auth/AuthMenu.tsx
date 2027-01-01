@@ -1,22 +1,41 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { inputClass, primaryButtonClass } from "../../components/formStyles";
 import { useAuth } from "./authContext";
 
-
-// Header entry point: login button when logged out, name + logout when in.
-// The dialog explains accounts stay in this browser only.
+// Header entry point: clean profile dropdown when signed in, or Log in / Sign up buttons.
+// Accounts stay in the browser only, so no credentials hit the server.
 export function AuthMenu() {
   const { t } = useTranslation();
   const { user, signUp, logIn, logOut } = useAuth();
   const [open, setOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    function onDocClick(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setDropdownOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [dropdownOpen]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,21 +52,46 @@ export function AuthMenu() {
     }
     setPassword("");
     setOpen(false);
+    setDropdownOpen(false);
   }
 
   if (user) {
     return (
-      <div className="flex items-center gap-2">
-        <span className="max-w-28 truncate text-xs font-medium text-gold-200">
-          {user.name}
-        </span>
+      <div className="relative" ref={menuRef}>
         <button
           type="button"
-          onClick={logOut}
-          className="min-h-9 rounded-lg border border-cosmic-600 bg-cosmic-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+          onClick={() => setDropdownOpen((prev) => !prev)}
+          aria-expanded={dropdownOpen}
+          aria-haspopup="menu"
+          className="flex min-h-12 items-center gap-2 whitespace-nowrap rounded-xl border border-gold-500/35 bg-cosmic-900 px-3.5 py-2 text-sm font-medium text-gold-200 hover:border-gold-400"
         >
-          {t("auth.logout")}
+          <span>{user.name}</span>
+          <span aria-hidden="true" className="text-xs text-slate-400">
+            ▾
+          </span>
         </button>
+
+        {dropdownOpen && (
+          <div
+            role="menu"
+            className="absolute right-0 top-14 z-30 min-w-48 rounded-2xl border border-gold-500/25 bg-cosmic-900 p-2 shadow-xl"
+          >
+            <p className="border-b border-cosmic-700 px-3 py-2 text-xs text-slate-400">
+              {user.email}
+            </p>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setDropdownOpen(false);
+                logOut();
+              }}
+              className="mt-1 flex min-h-12 w-full items-center whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-200 hover:bg-cosmic-800 hover:text-white"
+            >
+              {t("auth.logout")}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -66,14 +110,14 @@ export function AuthMenu() {
         <button
           type="button"
           onClick={() => openWith("login")}
-          className="min-h-9 rounded-lg border border-cosmic-600 bg-cosmic-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white"
+          className="min-h-12 whitespace-nowrap rounded-xl border border-cosmic-600 bg-cosmic-900 px-3.5 py-2 text-sm font-medium text-slate-200 hover:text-white"
         >
           {t("auth.login")}
         </button>
         <button
           type="button"
           onClick={() => openWith("signup")}
-          className="min-h-9 rounded-lg bg-gold-gradient px-3 py-1.5 text-xs font-bold text-cosmic-950 hover:brightness-110"
+          className="min-h-12 whitespace-nowrap rounded-xl bg-gold-gradient px-3.5 py-2 text-sm font-bold text-cosmic-950 hover:brightness-110"
         >
           {t("auth.signupShort")}
         </button>

@@ -6,6 +6,7 @@ import { calculateDualChart } from "../api/client";
 import { useAuth } from "../features/auth/authContext";
 import { AiChatWidget } from "../features/ai-advisor/AiChatWidget";
 import { BirthDetailsForm } from "../features/chart/BirthDetailsForm";
+import { SystemToggleWithTooltip } from "../features/chart/SystemToggleWithTooltip";
 import { ProfileBar } from "../features/profiles/ProfileBar";
 import type { KundliDetails, KundliProfile } from "../features/profiles/profileStore";
 import { ChartResultCard } from "../features/chart/ChartResultCard";
@@ -20,10 +21,11 @@ import type {
 
 interface HomePageProps {
   system: AstrologySystem;
+  onSystemChange: (next: AstrologySystem) => void;
   locale: LocaleCode;
 }
 
-export function HomePage({ system, locale }: HomePageProps) {
+export function HomePage({ system, onSystemChange, locale }: HomePageProps) {
   const { t } = useTranslation();
   const [chart, setChart] = useState<CalculateChartResponse | null>(null);
   const [lastRequest, setLastRequest] = useState<CalculateChartRequest | null>(null);
@@ -195,27 +197,23 @@ export function HomePage({ system, locale }: HomePageProps) {
           </div>
         </div>
 
-        <div className="scroll-mt-24 lg:col-span-8" ref={resultsRef}>
+        <div className="scroll-mt-24 space-y-4 lg:col-span-8" ref={resultsRef}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SystemToggleWithTooltip system={system} onChange={onSystemChange} />
+          </div>
           <ChartResultCard
             system={system}
             locale={locale}
             chart={chart}
             stale={stale}
-            resolvedPlace={
-              lastRequest
-                ? t("chart.resolvedPlace", {
-                    place: lastRequest.placeOfBirth,
-                    latitude: lastRequest.latitude.toFixed(4),
-                    longitude: lastRequest.longitude.toFixed(4),
-                  })
-                : undefined
-            }
+            resolvedPlace={lastRequest?.placeOfBirth}
+            birthDate={lastRequest?.dateOfBirth}
           />
         </div>
       </div>
 
       <AdSlot placement="home-results" />
-      <AiChatWidget chart={chart} system={system} locale={locale} />
+      {chart && <AiChatWidget chart={chart} system={system} locale={locale} />}
     </div>
   );
 }

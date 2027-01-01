@@ -19,6 +19,7 @@ interface ChartResultCardProps {
   locale: LocaleCode;
   chart: CalculateChartResponse | null;
   resolvedPlace?: string;
+  birthDate?: string;
   stale?: boolean;
 }
 
@@ -26,7 +27,14 @@ type ResultTabId = "overview" | "chart" | "planets" | "dasha" | "gochar";
 
 // Results are split into tabs so users tap to a section instead of
 // scrolling one long page; Overview stays the default landing section.
-export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }: ChartResultCardProps) {
+export function ChartResultCard({
+  system,
+  locale,
+  chart,
+  resolvedPlace,
+  birthDate,
+  stale,
+}: ChartResultCardProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<ResultTabId>("overview");
   const chartKey = chart ? `${chart.name}|${chart.birthUtc}` : "";
@@ -67,7 +75,12 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
         </p>
       )}
 
-      <ResultHeader chart={chart} isVedic={isVedic} resolvedPlace={resolvedPlace} />
+      <ResultHeader
+        chart={chart}
+        isVedic={isVedic}
+        resolvedPlace={resolvedPlace}
+        birthDate={birthDate}
+      />
 
       <ResultTabs
         tabs={tabs}
@@ -103,7 +116,6 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
         {tab === "gochar" && (
           <GocharPanel
             transits={isVedic ? chart.transits.vedicTransits : chart.transits.westernTransits}
-            observedUtc={chart.transits.observedUtc}
           />
         )}
       </div>
@@ -111,41 +123,38 @@ export function ChartResultCard({ system, locale, chart, resolvedPlace, stale }:
   );
 }
 
-// Name, place and system badges stay above the tabs on every section,
-// so users always know whose kundli they are looking at.
+// Name, place, birth date, and active system stay above the tabs cleanly
+// without showing technical timezone strings or coordinates.
 function ResultHeader({
   chart,
   isVedic,
   resolvedPlace,
+  birthDate,
 }: {
   chart: CalculateChartResponse;
   isVedic: boolean;
   resolvedPlace?: string;
+  birthDate?: string;
 }) {
   const { t } = useTranslation();
+  const metaParts = [resolvedPlace, birthDate].filter(Boolean);
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gold-500/20 pb-5">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 pb-5">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-              isVedic
-                ? "bg-gold-500/15 text-gold-300"
-                : "bg-cosmic-600/15 text-indigo-300"
-            }`}
-          >
-            {isVedic ? t("chart.activeVedic") : t("chart.activeWestern")}
-          </span>
-          <span className="inline-flex max-w-full items-center break-all rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-            {t("chart.tzBadge", { timezone: chart.timezone, utc: chart.birthUtc })}
-          </span>
-        </div>
-        <p className="mt-3 text-lg font-semibold text-white">{chart.name}</p>
-        {resolvedPlace && (
-          <p className="mt-1 text-sm text-gold-300/90">{resolvedPlace}</p>
+        <span
+          className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
+            isVedic
+              ? "bg-gold-500/15 text-gold-300"
+              : "bg-cosmic-600/15 text-indigo-300"
+          }`}
+        >
+          {isVedic ? t("chart.activeVedic") : t("chart.activeWestern")}
+        </span>
+        <p className="mt-3 text-xl font-semibold text-white">{chart.name}</p>
+        {metaParts.length > 0 && (
+          <p className="mt-1 text-sm text-gold-300/90">{metaParts.join(" · ")}</p>
         )}
       </div>
-      <p className="hidden max-w-44 text-right text-xs leading-relaxed text-slate-400 sm:block">{t("chart.instantSwitchHint")}</p>
     </div>
   );
 }
@@ -353,24 +362,13 @@ function PlanetsPanel({
 
 // Today's transits (gochar) get their own tab, separate from dasha,
 // matching how users search for the two topics independently.
-function GocharPanel({
-  transits,
-  observedUtc,
-}: {
-  transits: TransitItem[];
-  observedUtc: string;
-}) {
+function GocharPanel({ transits }: { transits: TransitItem[] }) {
   const { t } = useTranslation();
   return (
     <div className="rounded-2xl border border-gold-500/20 bg-cosmic-950 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-          {t("chart.transitsTitle")}
-        </h3>
-        <span className="text-[11px] text-slate-500">
-          {t("chart.transitsObserved", { utc: observedUtc })}
-        </span>
-      </div>
+      <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        {t("chart.transitsTitle")}
+      </h3>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {transits.map((tr) => (
           <div
