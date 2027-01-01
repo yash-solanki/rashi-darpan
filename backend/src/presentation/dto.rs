@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::domain::entities::{
-    AiAnswer, AiQuestion, AstrologySystem, BirthInput, City, DualChartResult, InsightItem, Locale,
-    PlanetPlacement, SignGuide, TransitItem, TransitSummary, VedicChart, WesternChart,
+    AiAnswer, AstrologySystem, BirthInput, ChartSummary, City, CompactPlanet, DualChartResult,
+    InsightItem, Locale, PlanetPlacement, SignGuide, TransitItem, TransitSummary, VedicChart,
+    WesternChart,
 };
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
@@ -351,36 +352,98 @@ impl From<SignGuide> for SignGuideResponse {
     }
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AstrologySystemDto {
+    Vedic,
+    Western,
+}
+
+impl From<AstrologySystemDto> for AstrologySystem {
+    fn from(value: AstrologySystemDto) -> Self {
+        match value {
+            AstrologySystemDto::Vedic => AstrologySystem::Vedic,
+            AstrologySystemDto::Western => AstrologySystem::Western,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompactPlanetDto {
+    pub planet: String,
+    pub sign: String,
+    pub house: u8,
+    #[serde(default)]
+    pub retrograde: bool,
+}
+
+impl From<CompactPlanetDto> for CompactPlanet {
+    fn from(p: CompactPlanetDto) -> Self {
+        Self {
+            planet: p.planet,
+            sign: p.sign,
+            house: p.house,
+            retrograde: p.retrograde,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartSummaryDto {
+    pub system: AstrologySystemDto,
+    pub lagna_or_rising: String,
+    pub sun_sign: String,
+    pub moon_sign: String,
+    pub nakshatra: Option<String>,
+    #[serde(default)]
+    pub planets: Vec<CompactPlanetDto>,
+    pub mahadasha: Option<String>,
+    pub antardasha: Option<String>,
+}
+
+impl From<ChartSummaryDto> for ChartSummary {
+    fn from(c: ChartSummaryDto) -> Self {
+        Self {
+            system: c.system.into(),
+            lagna_or_rising: c.lagna_or_rising,
+            sun_sign: c.sun_sign,
+            moon_sign: c.moon_sign,
+            nakshatra: c.nakshatra,
+            planets: c.planets.into_iter().map(Into::into).collect(),
+            mahadasha: c.mahadasha,
+            antardasha: c.antardasha,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AskAiRequest {
-    pub chart_id: Option<String>,
+    pub chart_summary: ChartSummaryDto,
     pub question: String,
     pub locale: Option<LocaleDto>,
-}
-
-impl From<AskAiRequest> for AiQuestion {
-    fn from(req: AskAiRequest) -> Self {
-        Self {
-            chart_id: req.chart_id,
-            question: req.question,
-            locale: req.locale.map(Into::into).unwrap_or_default(),
-        }
-    }
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AskAiResponse {
     pub answer: String,
-    pub system_notes: Vec<String>,
+    pub model: String,
+    pub cached: bool,
+    pub remaining_today: u32,
+    pub disclaimer: String,
 }
 
 impl From<AiAnswer> for AskAiResponse {
     fn from(res: AiAnswer) -> Self {
         Self {
             answer: res.answer,
-            system_notes: res.system_notes,
+            model: res.model,
+            cached: res.cached,
+            remaining_today: res.remaining_today,
+            disclaimer: res.disclaimer,
         }
     }
 }

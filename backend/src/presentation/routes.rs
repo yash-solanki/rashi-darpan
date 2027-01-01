@@ -1,7 +1,11 @@
 //! Axum HTTP router with gzip/brotli compression, CORS, request size limits, and clean DTO mapping.
 
-use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderValue, Method};
+use std::convert::Infallible;
+use std::net::{IpAddr, SocketAddr};
+
+use axum::extract::{ConnectInfo, FromRequestParts, Path, Query, State};
+use axum::http::request::Parts;
+use axum::http::{header, HeaderMap, HeaderValue, Method};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use tower_http::compression::CompressionLayer;
@@ -14,7 +18,7 @@ use crate::application::calculate_dual_chart::CalculateDualChartUseCase;
 use crate::application::get_guide_content::GetGuideContentUseCase;
 use crate::application::match_kundli::MatchKundliUseCase;
 use crate::application::search_cities::SearchCitiesUseCase;
-use crate::domain::entities::AstrologySystem;
+use crate::domain::entities::{AiQuestion, AstrologySystem};
 use crate::domain::errors::DomainError;
 use crate::presentation::dto::{
     AskAiRequest, AskAiResponse, CalculateChartRequest, CalculateChartResponse, CitySearchQuery,
@@ -109,12 +113,55 @@ async fn get_guide_handler(
     Ok(Json(guide.into()))
 }
 
+struct PeerIp(Option<IpAddr>);
+
+impl<S: Send + Sync> FromRequestParts<S> for PeerIp {
+    type Rejection = Infallible;
+
+    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+        let ip = parts
+            .extensions
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|c| c.0.ip());
+        Ok(Self(ip))
+    }
+}
+
 async fn ask_ai_handler(
     State(state): State<AppState>,
+    PeerIp(peer_ip): PeerIp,
+    headers: HeaderMap,
     Json(payload): Json<AskAiRequest>,
 ) -> Result<Json<AskAiResponse>, ApiError> {
-    let answer = state.ask_ai_advisor.execute(payload.into()).await?;
+    let client_ip = extract_client_ip(&headers, peer_ip);
+    let question = AiQuestion {
+        chart_summary: payload.chart_summary.into(),
+        question: payload.question,
+        locale: payload.locale.map(Into::into).unwrap_or_default(),
+        client_ip,
+    };
+    let answer = state.ask_ai_advisor.execute(question).await?;
     Ok(Json(answer.into()))
+}
+
+// Takes the rightmost valid IpAddr from X-Forwarded-For (appended by Render's reverse proxy)
+// then falls back to TCP peer IP, ignoring spoofable CF-Connecting-IP and leftmost XFF entries.
+// Limitation: direct callers behind shared/rotating proxies or spoofing unstripped headers can
+// still bypass soft limits; strict enforcement requires a trusted-proxy CIDR list or Turnstile.
+fn extract_client_ip(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> String {
+    if let Some(forwarded) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        if let Some(ip) = forwarded
+            .split(',')
+            .rev()
+            .filter_map(|part| part.trim().parse::<IpAddr>().ok())
+            .next()
+        {
+            return ip.to_string();
+        }
+    }
+    peer_ip
+        .map(|ip| ip.to_string())
+        .unwrap_or_else(|| "local".to_string())
 }
 
 async fn match_handler(

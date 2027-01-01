@@ -14,6 +14,12 @@ pub enum DomainError {
     CalculationFailed(String),
 
     #[error("{0}")]
+    RateLimited(String),
+
+    #[error("{0}")]
+    ServiceUnavailable(String),
+
+    #[error("{0}")]
     NotImplementedWip(String),
 
     #[error("Persistence error: {0}")]

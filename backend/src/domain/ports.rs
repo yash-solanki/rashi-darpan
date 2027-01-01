@@ -3,8 +3,8 @@
 use async_trait::async_trait;
 
 use super::entities::{
-    AiAnswer, AiQuestion, AstrologySystem, BirthInput, City, DualChartResult, InsightItem, Locale,
-    ResolvedTime, RuleType, SignGuide,
+    AstrologySystem, BirthInput, City, DualChartResult, InsightItem, Locale, ResolvedTime,
+    RuleType, SignGuide,
 };
 use super::errors::DomainError;
 
@@ -73,5 +73,10 @@ pub trait ChartRepository: Send + Sync {
 
 #[async_trait]
 pub trait AiAdvisor: Send + Sync {
-    async fn ask(&self, question: &AiQuestion) -> Result<AiAnswer, DomainError>;
+    // Returns the active model identifier so config swaps work without changing callers.
+    fn model_id(&self) -> &str;
+
+    // Generates a grounded answer given sanitized system and user prompt strings.
+    async fn generate(&self, system_prompt: &str, user_prompt: &str)
+        -> Result<String, DomainError>;
 }

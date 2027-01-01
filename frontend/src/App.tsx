@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
-import { AuthProvider } from "./features/auth/AuthContext";
+import { AuthProvider } from "./features/auth/AuthProvider";
 import { useUserPreferences } from "./hooks/useUserPreferences";
 import { HomePage } from "./pages/HomePage";
 

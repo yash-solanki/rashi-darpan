@@ -1,20 +1,26 @@
 //! Comprehensive backend verification suite covering timezone DST, J2000.0 astronomy,
 //! domain math invariants, city search, bilingual insights, and Axum HTTP routes.
 
+use std::sync::Arc;
+
+use async_trait::async_trait;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use tower::ServiceExt;
 
-use crate::build_app_state;
-use crate::domain::entities::{AiQuestion, BirthInput, Locale, ResolvedTime, ZodiacSign};
+use crate::domain::entities::{
+    AiQuestion, AstrologySystem, BirthInput, ChartSummary, CompactPlanet, Locale, ResolvedTime,
+    ZodiacSign,
+};
 use crate::domain::errors::DomainError;
 use crate::domain::math::{nakshatra_and_pada, normalize_longitude, whole_sign_house};
-use crate::domain::ports::{EphemerisEngine, TimezoneResolver};
+use crate::domain::ports::{AiAdvisor, EphemerisEngine, TimezoneResolver};
 use crate::infrastructure::ephemeris::swisseph_adapter::SwissephEphemerisAdapter;
 use crate::infrastructure::geo::tzf_jiff_resolver::TzfJiffResolver;
 use crate::presentation::routes::build_router;
+use crate::{build_app_state, build_app_state_with_ai};
 
 #[tokio::test]
 async fn timezone_ahmedabad_ist_conversion() {
@@ -199,13 +205,28 @@ async fn application_city_search_and_bilingual_dual_chart() {
     let ai_err = state
         .ask_ai_advisor
         .execute(AiQuestion {
-            chart_id: None,
-            question: "What does Jupiter transit mean?".to_string(),
+            chart_summary: ChartSummary {
+                system: AstrologySystem::Vedic,
+                lagna_or_rising: "Kanya (Virgo)".to_string(),
+                sun_sign: "Karka (Cancer)".to_string(),
+                moon_sign: "Meena (Pisces)".to_string(),
+                nakshatra: Some("Revati Pada 3".to_string()),
+                planets: vec![CompactPlanet {
+                    planet: "Jupiter".to_string(),
+                    sign: "Vrishchika (Scorpio)".to_string(),
+                    house: 3,
+                    retrograde: false,
+                }],
+                mahadasha: Some("Mercury (2015-01-01 to 2032-01-01)".to_string()),
+                antardasha: Some("Venus (2026-01-01 to 2028-11-01)".to_string()),
+            },
+            question: "What does Jupiter mean in my chart?".to_string(),
             locale: Locale::En,
+            client_ip: "127.0.0.1".to_string(),
         })
         .await
-        .expect_err("AI advisor should return NotImplementedWip");
-    assert!(matches!(ai_err, DomainError::NotImplementedWip(_)));
+        .expect_err("unconfigured AI advisor should return ServiceUnavailable");
+    assert!(matches!(ai_err, DomainError::ServiceUnavailable(_)));
 }
 
 #[tokio::test]
@@ -257,19 +278,92 @@ async fn http_router_serves_all_endpoints_correctly() {
         .unwrap();
     assert_eq!(guide_res.status(), StatusCode::OK);
 
-    // 4. AI WIP endpoint -> HTTP 501
+    // 4. Unconfigured AI endpoint -> HTTP 503
+    let ai_payload = r#"{"chartSummary":{"system":"vedic","lagnaOrRising":"Kanya (Virgo)","sunSign":"Karka (Cancer)","moonSign":"Meena (Pisces)","nakshatra":"Revati Pada 3","planets":[]},"question":"Career outlook?","locale":"en"}"#;
     let ai_res = app
         .oneshot(
             Request::builder()
                 .method("POST")
                 .uri("/api/v1/ai/ask")
                 .header("content-type", "application/json")
-                .body(Body::from(
-                    r#"{"question":"Career outlook?","locale":"en"}"#,
-                ))
+                .body(Body::from(ai_payload))
                 .unwrap(),
         )
         .await
         .unwrap();
-    assert_eq!(ai_res.status(), StatusCode::NOT_IMPLEMENTED);
+    assert_eq!(ai_res.status(), StatusCode::SERVICE_UNAVAILABLE);
+}
+
+struct StubHttpAdvisor;
+
+#[async_trait]
+impl AiAdvisor for StubHttpAdvisor {
+    fn model_id(&self) -> &str {
+        "@cf/google/gemma-4-26b-a4b-it"
+    }
+
+    async fn generate(
+        &self,
+        _system_prompt: &str,
+        _user_prompt: &str,
+    ) -> Result<String, DomainError> {
+        Ok("Sample grounded guidance.".to_string())
+    }
+}
+
+#[tokio::test]
+async fn http_ai_ask_caches_and_rate_limits_per_ip() {
+    let app = build_router(
+        build_app_state_with_ai(None, Arc::new(StubHttpAdvisor), 5),
+        "http://localhost:5173",
+    );
+
+    let make_req = |q: &str, spoof_idx: usize| {
+        let payload = format!(
+            r#"{{"chartSummary":{{"system":"vedic","lagnaOrRising":"Kanya (Virgo)","sunSign":"Karka (Cancer)","moonSign":"Meena (Pisces)","nakshatra":"Revati Pada 3","planets":[]}},"question":"{q}","locale":"en"}}"#
+        );
+        Request::builder()
+            .method("POST")
+            .uri("/api/v1/ai/ask")
+            .header("content-type", "application/json")
+            // Varying cf-connecting-ip and leftmost XFF must not bypass rightmost proxy IP.
+            .header("cf-connecting-ip", format!("1.1.1.{spoof_idx}"))
+            .header(
+                "x-forwarded-for",
+                format!("10.0.0.{spoof_idx}, 203.0.113.55"),
+            )
+            .body(Body::from(payload))
+            .unwrap()
+    };
+
+    for i in 1..=5 {
+        let res = app
+            .clone()
+            .oneshot(make_req(&format!("Question {i}"), i))
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        let json: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(json["cached"], false);
+        assert_eq!(json["remainingToday"], 5 - i);
+    }
+
+    // Identical question hits cache even when daily unique quota is exhausted.
+    let cached_res = app
+        .clone()
+        .oneshot(make_req("Question 1", 9))
+        .await
+        .unwrap();
+    assert_eq!(cached_res.status(), StatusCode::OK);
+    let cached_bytes = cached_res.into_body().collect().await.unwrap().to_bytes();
+    let cached_json: Value = serde_json::from_slice(&cached_bytes).unwrap();
+    assert_eq!(cached_json["cached"], true);
+
+    // 6th distinct question returns 429 rate_limited despite spoofed headers.
+    let blocked_res = app.oneshot(make_req("Question 6", 6)).await.unwrap();
+    assert_eq!(blocked_res.status(), StatusCode::TOO_MANY_REQUESTS);
+    let blocked_bytes = blocked_res.into_body().collect().await.unwrap().to_bytes();
+    let blocked_json: Value = serde_json::from_slice(&blocked_bytes).unwrap();
+    assert_eq!(blocked_json["code"], "rate_limited");
 }

@@ -59,6 +59,24 @@ impl IntoResponse for ApiError {
                 }),
             )
                 .into_response(),
+            DomainError::RateLimited(msg) => (
+                StatusCode::TOO_MANY_REQUESTS,
+                Json(ErrorPayload {
+                    status: "error",
+                    code: "rate_limited",
+                    message: msg,
+                }),
+            )
+                .into_response(),
+            DomainError::ServiceUnavailable(msg) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(ErrorPayload {
+                    status: "error",
+                    code: "ai_unavailable",
+                    message: msg,
+                }),
+            )
+                .into_response(),
             DomainError::CalculationFailed(msg) | DomainError::Persistence(msg) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ErrorPayload {

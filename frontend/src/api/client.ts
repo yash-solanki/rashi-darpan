@@ -1,11 +1,12 @@
 import type {
   AskAiRequest,
+  AskAiResponse,
   AstrologySystem,
   CalculateChartRequest,
   CalculateChartResponse,
+  ChartSummary,
   CityDto,
   CitySearchResponse,
-  ComingSoonResponse,
   LocaleCode,
   MatchRequest,
   MatchResponse,
@@ -88,23 +89,58 @@ export async function fetchSignGuide(
   return (await response.json()) as SignGuideResponse;
 }
 
-// Reserved WIP contract returning HTTP 501 coming_soon until Phase 2 AI integration.
-export async function pingAiAdvisorContract(
-  payload: AskAiRequest
-): Promise<ComingSoonResponse> {
+// Extract only astrological placements and active dasha periods so PII
+// (name, birth date/time, place, and coordinates) stays off the AI prompt.
+export function buildCompactChartSummary(
+  chart: CalculateChartResponse,
+  system: AstrologySystem
+): ChartSummary {
+  const isVedic = system === "vedic";
+  const planets = (isVedic ? chart.vedic.planets : chart.western.planets).map((p) => ({
+    planet: p.name,
+    sign: p.sign,
+    house: p.house,
+    retrograde: p.retrograde,
+  }));
+
+  let mahadasha: string | undefined;
+  let antardasha: string | undefined;
+  if (isVedic && chart.vedic.dasha) {
+    const today = new Date().toISOString().slice(0, 10);
+    const maha = chart.vedic.dasha.periods.find((p) => p.start <= today && today < p.end);
+    const antar = maha?.antardashas.find((a) => a.start <= today && today < a.end);
+    if (maha) mahadasha = `${maha.lord} (${maha.start} to ${maha.end})`;
+    if (antar) antardasha = `${antar.lord} (${antar.start} to ${antar.end})`;
+  }
+
+  return {
+    system,
+    lagnaOrRising: isVedic ? chart.vedic.lagna : chart.western.risingSign,
+    sunSign: isVedic
+      ? chart.vedic.planets.find((p) => p.key === "sun")?.sign ?? chart.western.sunSign
+      : chart.western.sunSign,
+    moonSign: isVedic ? chart.vedic.moonSign : chart.western.moonSign,
+    nakshatra: isVedic ? `${chart.vedic.nakshatra} Pada ${chart.vedic.pada}` : undefined,
+    planets,
+    mahadasha,
+    antardasha,
+  };
+}
+
+export async function askAiAstrologer(
+  payload: AskAiRequest,
+  signal?: AbortSignal
+): Promise<AskAiResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/ai/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
-  const data = (await response.json()) as ComingSoonResponse;
-  if (response.status === 501 || response.ok) {
-    return data;
+  if (!response.ok) {
+    throw new ApiClientError(await readErrorMessage(response), response.status);
   }
-  throw new ApiClientError(
-    data.message || `Unexpected status (${response.status})`,
-    response.status
-  );
+  return (await response.json()) as AskAiResponse;
 }
 
 // Ashtakoota matching runs server-side so scores use the same ephemeris.

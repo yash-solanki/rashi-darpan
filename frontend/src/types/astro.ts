@@ -145,16 +145,36 @@ export interface SignGuideResponse {
   watchOuts: string[];
 }
 
+export interface CompactPlanet {
+  planet: string;
+  sign: string;
+  house: number;
+  retrograde: boolean;
+}
+
+export interface ChartSummary {
+  system: AstrologySystem;
+  lagnaOrRising: string;
+  sunSign: string;
+  moonSign: string;
+  nakshatra?: string;
+  planets: CompactPlanet[];
+  mahadasha?: string;
+  antardasha?: string;
+}
+
 export interface AskAiRequest {
-  chartId?: string;
+  chartSummary: ChartSummary;
   question: string;
   locale: LocaleCode;
 }
 
-export interface ComingSoonResponse {
-  status: "coming_soon";
-  feature: string;
-  message: string;
+export interface AskAiResponse {
+  answer: string;
+  model: string;
+  cached: boolean;
+  remainingToday: number;
+  disclaimer: string;
 }
 
 export interface GeoDetectionResponse {
