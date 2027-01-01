@@ -305,14 +305,40 @@ pub struct SignGuide {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompactPlanet {
+    pub planet: String,
+    pub sign: String,
+    pub house: u8,
+    pub retrograde: bool,
+}
+
+// Privacy-safe astrological summary sent to the AI advisor.
+// Excludes name, birth date, birth time, place, and coordinates by design.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChartSummary {
+    pub system: AstrologySystem,
+    pub lagna_or_rising: String,
+    pub sun_sign: String,
+    pub moon_sign: String,
+    pub nakshatra: Option<String>,
+    pub planets: Vec<CompactPlanet>,
+    pub mahadasha: Option<String>,
+    pub antardasha: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AiQuestion {
-    pub chart_id: Option<String>,
+    pub chart_summary: ChartSummary,
     pub question: String,
     pub locale: Locale,
+    pub client_ip: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AiAnswer {
     pub answer: String,
-    pub system_notes: Vec<String>,
+    pub model: String,
+    pub cached: bool,
+    pub remaining_today: u32,
+    pub disclaimer: String,
 }

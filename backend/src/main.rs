@@ -18,7 +18,8 @@ use crate::application::get_guide_content::GetGuideContentUseCase;
 use crate::application::match_kundli::MatchKundliUseCase;
 use crate::application::search_cities::SearchCitiesUseCase;
 use crate::config::AppConfig;
-use crate::domain::ports::{ChartRepository, CityRepository, RuleRepository};
+use crate::domain::ports::{AiAdvisor, ChartRepository, CityRepository, RuleRepository};
+use crate::infrastructure::ai::cloudflare_advisor::CloudflareAiAdvisor;
 use crate::infrastructure::ai::coming_soon_advisor::ComingSoonAiAdvisor;
 use crate::infrastructure::ephemeris::swisseph_adapter::SwissephEphemerisAdapter;
 use crate::infrastructure::geo::tzf_jiff_resolver::TzfJiffResolver;
@@ -36,6 +37,14 @@ struct Repositories {
 }
 
 pub fn build_app_state(pool: Option<sqlx::PgPool>) -> AppState {
+    build_app_state_with_ai(pool, Arc::new(ComingSoonAiAdvisor::new()), 5)
+}
+
+pub fn build_app_state_with_ai(
+    pool: Option<sqlx::PgPool>,
+    ai_advisor: Arc<dyn AiAdvisor>,
+    ai_daily_limit: u32,
+) -> AppState {
     let repos = match pool {
         Some(pg_pool) => Repositories {
             database_mode: "postgres",
@@ -56,7 +65,6 @@ pub fn build_app_state(pool: Option<sqlx::PgPool>) -> AppState {
 
     let ephemeris = Arc::new(SwissephEphemerisAdapter::new());
     let timezone_resolver = Arc::new(TzfJiffResolver::new());
-    let ai_advisor = Arc::new(ComingSoonAiAdvisor::new());
 
     let calculate = CalculateDualChartUseCase::new(
         ephemeris,
@@ -70,7 +78,18 @@ pub fn build_app_state(pool: Option<sqlx::PgPool>) -> AppState {
         calculate_dual_chart: calculate,
         search_cities: SearchCitiesUseCase::new(repos.city),
         get_guide_content: GetGuideContentUseCase::new(repos.rule),
-        ask_ai_advisor: AskAiAdvisorUseCase::new(ai_advisor),
+        ask_ai_advisor: AskAiAdvisorUseCase::new(ai_advisor, ai_daily_limit),
+    }
+}
+
+fn resolve_ai_advisor(cfg: &AppConfig) -> Arc<dyn AiAdvisor> {
+    match (&cfg.cloudflare_account_id, &cfg.cloudflare_api_token) {
+        (Some(account_id), Some(api_token)) => Arc::new(CloudflareAiAdvisor::new(
+            account_id.clone(),
+            api_token.clone(),
+            cfg.cloudflare_ai_model.clone(),
+        )),
+        _ => Arc::new(ComingSoonAiAdvisor::new()),
     }
 }
 
@@ -88,10 +107,13 @@ async fn main() {
 
     let cfg = AppConfig::from_env();
     let pool = maybe_connect_pool(cfg.database_url.as_deref()).await;
-    let state = build_app_state(pool);
+    let ai_advisor = resolve_ai_advisor(&cfg);
+    let ai_model = ai_advisor.model_id().to_string();
+    let state = build_app_state_with_ai(pool, ai_advisor, cfg.ai_daily_limit);
 
     info!(
         database_mode = state.database_mode,
+        ai_model = %ai_model,
         cors_origin = %cfg.frontend_origin,
         "Starting astro-backend server"
     );

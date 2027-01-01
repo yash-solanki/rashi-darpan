@@ -1,7 +1,7 @@
 //! Axum HTTP router with gzip/brotli compression, CORS, request size limits, and clean DTO mapping.
 
 use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderValue, Method};
+use axum::http::{header, HeaderMap, HeaderValue, Method};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use tower_http::compression::CompressionLayer;
@@ -14,7 +14,7 @@ use crate::application::calculate_dual_chart::CalculateDualChartUseCase;
 use crate::application::get_guide_content::GetGuideContentUseCase;
 use crate::application::match_kundli::MatchKundliUseCase;
 use crate::application::search_cities::SearchCitiesUseCase;
-use crate::domain::entities::AstrologySystem;
+use crate::domain::entities::{AiQuestion, AstrologySystem};
 use crate::domain::errors::DomainError;
 use crate::presentation::dto::{
     AskAiRequest, AskAiResponse, CalculateChartRequest, CalculateChartResponse, CitySearchQuery,
@@ -111,10 +111,46 @@ async fn get_guide_handler(
 
 async fn ask_ai_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<AskAiRequest>,
 ) -> Result<Json<AskAiResponse>, ApiError> {
-    let answer = state.ask_ai_advisor.execute(payload.into()).await?;
+    let client_ip = extract_client_ip(&headers);
+    let question = AiQuestion {
+        chart_summary: payload.chart_summary.into(),
+        question: payload.question,
+        locale: payload.locale.map(Into::into).unwrap_or_default(),
+        client_ip,
+    };
+    let answer = state.ask_ai_advisor.execute(question).await?;
     Ok(Json(answer.into()))
+}
+
+// Reads the edge/proxy client IP header (`cf-connecting-ip`, then `x-forwarded-for`)
+// so daily per-IP rate limiting works accurately behind Cloudflare and Render.
+fn extract_client_ip(headers: &HeaderMap) -> String {
+    if let Some(ip) = header_str(headers, "cf-connecting-ip") {
+        return ip;
+    }
+    if let Some(forwarded) = header_str(headers, "x-forwarded-for") {
+        if let Some(first) = forwarded
+            .split(',')
+            .next()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            return first.to_string();
+        }
+    }
+    header_str(headers, "x-real-ip").unwrap_or_else(|| "local".to_string())
+}
+
+fn header_str(headers: &HeaderMap, name: &str) -> Option<String> {
+    headers
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
 }
 
 async fn match_handler(
