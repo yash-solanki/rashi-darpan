@@ -125,9 +125,18 @@
     "showFewerInsights": "Show fewer"
   },
   "ai": {
-    "badge": "AI Chart Guide",
-    "title": "Ask About Your Chart",
-    "description": "Ask about career, marriage, finances, health, or timing. Answers use only your calculated placements and dasha — without sharing your name or birth location.",
+    "badge": "AI Astrologer",
+    "title": "AI Chart Chat",
+    "launcherLabel": "Ask AI",
+    "nudge": "Have a query? Ask any question here ✨",
+    "nudgeReady": "Chart ready! Ask any question about your kundli ✨",
+    "dismissNudge": "Dismiss message",
+    "closeChat": "Minimize chat",
+    "privacyNote": "Uses placements & dasha only · no name or birth place shared.",
+    "systemVedic": "Vedic",
+    "systemWestern": "Western",
+    "welcomeNoChart": "Namaste! Calculate your birth chart first, then ask me anything about career, marriage, money, health, or timing.",
+    "welcomeWithChart": "Namaste! I've reviewed your {{system}} placements ({{lagna}}, Moon in {{moon}}). Ask any question below or tap a topic.",
     "chipsLabel": "Quick topics",
     "chips": {
       "career": {
@@ -147,13 +156,13 @@
         "prompt": "What wellness habits or stress areas should I be mindful of this year?"
       }
     },
-    "inputPlaceholder": "Ask your own question about this chart...",
-    "askButton": "Ask AI",
+    "inputPlaceholder": "Ask any question here...",
+    "askButton": "Send",
     "askingButton": "Reading chart...",
-    "answerHeading": "Chart-Based Guidance",
-    "cachedBadge": "Saved answer",
-    "remainingBadge": "{{count}} / 5 free left today",
-    "emptyError": "Please enter a question or tap one of the topic chips above.",
+    "cachedBadge": "Saved",
+    "remainingBadge": "{{count}} / 5 left today",
+    "noChartError": "Please calculate your birth chart first so I can answer from your placements.",
+    "emptyError": "Please type a question or tap one of the quick topics.",
     "rateLimitError": "Today's free limit (5 questions/day) is complete. Try again tomorrow.",
     "genericError": "Could not generate an answer right now. Please try again shortly."
   },
