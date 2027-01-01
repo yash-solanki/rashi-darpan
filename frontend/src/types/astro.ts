@@ -163,9 +163,15 @@ export interface ChartSummary {
   antardasha?: string;
 }
 
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export interface AskAiRequest {
   chartSummary: ChartSummary;
   question: string;
+  history?: ChatTurn[];
   locale: LocaleCode;
 }
 
@@ -174,7 +180,14 @@ export interface AskAiResponse {
   model: string;
   cached: boolean;
   remainingToday: number;
+  dailyLimit: number;
   disclaimer: string;
+}
+
+export interface AiQuotaResponse {
+  limit: number;
+  usedToday: number;
+  remainingToday: number;
 }
 
 export interface GeoDetectionResponse {

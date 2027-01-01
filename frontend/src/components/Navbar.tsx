@@ -25,7 +25,7 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
       <div
         role="group"
         aria-label={t("language.label")}
-        className="inline-flex rounded-xl border border-cosmic-600 bg-cosmic-900 p-1"
+        className="inline-grid grid-cols-2 rounded-xl border border-cosmic-600 bg-cosmic-900 p-1"
       >
         {(["en", "hi"] as LocaleCode[]).map((code) => (
           <button
@@ -33,7 +33,7 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
             type="button"
             onClick={() => onLocaleChange(code)}
             aria-pressed={locale === code}
-            className={`min-h-12 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+            className={`flex min-h-12 min-w-[68px] items-center justify-center whitespace-nowrap rounded-lg px-3 py-2 text-center text-sm font-medium transition ${
               locale === code
                 ? "bg-gold-gradient font-bold text-cosmic-950"
                 : "text-slate-300 hover:text-white"

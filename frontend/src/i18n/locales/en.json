@@ -156,7 +156,7 @@
     "askButton": "Send",
     "askingButton": "Reading chart...",
     "cachedBadge": "Saved",
-    "remainingBadge": "{{count}} / 5 left today",
+    "remainingBadge": "{{count}} / {{limit}} left today",
     "noChartError": "Please calculate your birth chart first so I can answer from your placements.",
     "emptyError": "Please type a question or tap one of the quick topics.",
     "rateLimitError": "Today's free limit (5 questions/day) is complete. Try again tomorrow.",
