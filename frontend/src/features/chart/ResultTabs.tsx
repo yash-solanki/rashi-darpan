@@ -31,13 +31,13 @@ export function ResultTabs({ tabs, activeId, onChange, label }: ResultTabsProps)
   }
 
   return (
-    <div className="sticky top-[68px] z-10 -mx-4 bg-cosmic-900/95 px-4 py-2 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:top-[61px]">
+    <div className="sticky top-[68px] z-10 -mx-5 bg-cosmic-900/95 px-5 py-3 backdrop-blur-sm sm:-mx-8 sm:px-8 lg:top-[61px]">
       <div
         ref={listRef}
         role="tablist"
         aria-label={label}
         onKeyDown={handleKeyDown}
-        className="flex gap-2 overflow-x-auto pb-1"
+        className="flex gap-2.5 overflow-x-auto pb-1"
       >
         {tabs.map((tab) => {
           const active = tab.id === activeId;
@@ -52,7 +52,7 @@ export function ResultTabs({ tabs, activeId, onChange, label }: ResultTabsProps)
               aria-controls={`result-panel-${tab.id}`}
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={`min-h-11 shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
+              className={`min-h-12 shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
                 active
                   ? "border-gold-400 bg-gold-gradient font-bold text-cosmic-950"
                   : "border-gold-500/30 bg-cosmic-950 text-slate-300 hover:text-white"
