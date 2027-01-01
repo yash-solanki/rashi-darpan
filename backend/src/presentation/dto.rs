@@ -389,10 +389,19 @@ impl From<AiAnswer> for AskAiResponse {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PratyantardashaDto {
+    pub lord: &'static str,
+    pub start: String,
+    pub end: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AntardashaDto {
     pub lord: &'static str,
     pub start: String,
     pub end: String,
+    pub pratyantardashas: Vec<PratyantardashaDto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -431,6 +440,15 @@ impl From<crate::domain::dasha::VimshottariDasha> for DashaDto {
                             lord: a.lord,
                             start: a.start,
                             end: a.end,
+                            pratyantardashas: a
+                                .pratyantardashas
+                                .into_iter()
+                                .map(|p| PratyantardashaDto {
+                                    lord: p.lord,
+                                    start: p.start,
+                                    end: p.end,
+                                })
+                                .collect(),
                         })
                         .collect(),
                 })
