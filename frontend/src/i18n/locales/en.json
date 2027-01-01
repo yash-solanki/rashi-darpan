@@ -260,7 +260,7 @@
     "antardasha": "Antardasha",
     "showAntardashas": "Show antardashas",
     "hideAntardashas": "Hide antardashas",
-    "tapHint": "Tap any Mahadasha to see its antardashas with dates.",
+    "tapHint": "Tap any Mahadasha to see its antardashas, then tap an antardasha for its pratyantardashas.",
     "balance": "Born in {{lord}} dasha, balance {{years}} years at birth.",
     "lords": {
       "ketu": "Ketu",
@@ -272,7 +272,10 @@
       "jupiter": "Jupiter",
       "saturn": "Saturn",
       "mercury": "Mercury"
-    }
+    },
+    "pratyantardasha": "Pratyantardasha",
+    "showPratyantardashas": "Show pratyantardashas",
+    "hidePratyantardashas": "Hide pratyantardashas"
   },
   "legal": {
     "updated": "Last updated: 31 December 2026",
