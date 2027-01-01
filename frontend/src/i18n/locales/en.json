@@ -65,7 +65,9 @@
     "errorGeneric": "Unable to calculate chart. Ensure the backend is running.",
     "cityUnconfirmed": "Select a city from the list, or enter coordinates manually, before calculating.",
     "cityConfirmed": "Place confirmed: {{place}}",
-    "slowHint": "First calculation can take a few seconds while the server wakes up."
+    "slowHint": "First calculation can take a few seconds while the server wakes up.",
+    "editDetails": "Edit",
+    "detailsSummary": "{{name}} · {{date}} · {{place}}"
   },
   "chart": {
     "emptyTitle": "Ready for Dual-System Calculation",
@@ -108,7 +110,19 @@
     "transitsObserved": "Observed UTC: {{utc}}",
     "gocharaHouse": "House {{house}} from Moon",
     "resolvedPlace": "Place: {{place}} ({{latitude}}, {{longitude}})",
-    "staleNotice": "Details changed — calculate again to update this chart."
+    "staleNotice": "Details changed — calculate again to update this chart.",
+    "tabs": {
+      "label": "Chart sections",
+      "overview": "Overview",
+      "chart": "Chart",
+      "planets": "Planets",
+      "dasha": "Dasha",
+      "gochar": "Gochar"
+    },
+    "currentDasha": "Current: {{maha}} Mahadasha · {{antar}} Antardasha",
+    "viewDasha": "View Dasha",
+    "showAllInsights": "Show all insights",
+    "showFewerInsights": "Show fewer"
   },
   "ai": {
     "badge": "Coming Soon · WIP",

@@ -65,7 +65,9 @@
     "errorGeneric": "कुंडली की गणना नहीं हो सकी। कृपया बैकएंड सर्वर जांचें।",
     "cityUnconfirmed": "गणना से पहले सूची से शहर चुनें, या निर्देशांक स्वयं दर्ज करें।",
     "cityConfirmed": "स्थान निश्चित: {{place}}",
-    "slowHint": "पहली गणना में कुछ सेकंड लग सकते हैं, सर्वर जाग रहा होता है।"
+    "slowHint": "पहली गणना में कुछ सेकंड लग सकते हैं, सर्वर जाग रहा होता है।",
+    "editDetails": "बदलें",
+    "detailsSummary": "{{name}} · {{date}} · {{place}}"
   },
   "chart": {
     "emptyTitle": "द्वि-पद्धति गणना के लिए तैयार",
@@ -108,7 +110,19 @@
     "transitsObserved": "UTC समय: {{utc}}",
     "gocharaHouse": "चंद्र से भाव {{house}}",
     "resolvedPlace": "स्थान: {{place}} ({{latitude}}, {{longitude}})",
-    "staleNotice": "विवरण बदल गया है — कुंडली अपडेट करने के लिए फिर गणना करें।"
+    "staleNotice": "विवरण बदल गया है — कुंडली अपडेट करने के लिए फिर गणना करें।",
+    "tabs": {
+      "label": "कुंडली के भाग",
+      "overview": "सारांश",
+      "chart": "कुंडली",
+      "planets": "ग्रह",
+      "dasha": "दशा",
+      "gochar": "गोचर"
+    },
+    "currentDasha": "वर्तमान: {{maha}} महादशा · {{antar}} अंतर्दशा",
+    "viewDasha": "दशा देखें",
+    "showAllInsights": "सभी विश्लेषण देखें",
+    "showFewerInsights": "कम देखें"
   },
   "ai": {
     "badge": "जल्द आ रहा है · WIP",
