@@ -56,7 +56,7 @@ export function DashaSection({ dasha }: { dasha: VimshottariDasha }) {
                 type="button"
                 onClick={() => toggle(key)}
                 aria-expanded={open}
-                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-5"
+                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-gold-500/10 sm:px-5"
               >
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-2 text-base font-semibold text-slate-100">
@@ -77,7 +77,7 @@ export function DashaSection({ dasha }: { dasha: VimshottariDasha }) {
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`text-lg leading-none transition-transform ${open ? "rotate-180" : ""}`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border border-gold-500/40 text-xl leading-none transition-transform ${open ? "rotate-180" : ""}`}
                   >
                     ⌄
                   </span>
