@@ -318,7 +318,7 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
         "http://localhost:5173",
     );
 
-    let make_req = |q: &str| {
+    let make_req = |q: &str, spoof_idx: usize| {
         let payload = format!(
             r#"{{"chartSummary":{{"system":"vedic","lagnaOrRising":"Kanya (Virgo)","sunSign":"Karka (Cancer)","moonSign":"Meena (Pisces)","nakshatra":"Revati Pada 3","planets":[]}},"question":"{q}","locale":"en"}}"#
         );
@@ -326,7 +326,12 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
             .method("POST")
             .uri("/api/v1/ai/ask")
             .header("content-type", "application/json")
-            .header("cf-connecting-ip", "203.0.113.55")
+            // Varying cf-connecting-ip and leftmost XFF must not bypass rightmost proxy IP.
+            .header("cf-connecting-ip", format!("1.1.1.{spoof_idx}"))
+            .header(
+                "x-forwarded-for",
+                format!("10.0.0.{spoof_idx}, 203.0.113.55"),
+            )
             .body(Body::from(payload))
             .unwrap()
     };
@@ -334,7 +339,7 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
     for i in 1..=5 {
         let res = app
             .clone()
-            .oneshot(make_req(&format!("Question {i}")))
+            .oneshot(make_req(&format!("Question {i}"), i))
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::OK);
@@ -345,14 +350,18 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
     }
 
     // Identical question hits cache even when daily unique quota is exhausted.
-    let cached_res = app.clone().oneshot(make_req("Question 1")).await.unwrap();
+    let cached_res = app
+        .clone()
+        .oneshot(make_req("Question 1", 9))
+        .await
+        .unwrap();
     assert_eq!(cached_res.status(), StatusCode::OK);
     let cached_bytes = cached_res.into_body().collect().await.unwrap().to_bytes();
     let cached_json: Value = serde_json::from_slice(&cached_bytes).unwrap();
     assert_eq!(cached_json["cached"], true);
 
-    // 6th distinct question returns 429 rate_limited.
-    let blocked_res = app.oneshot(make_req("Question 6")).await.unwrap();
+    // 6th distinct question returns 429 rate_limited despite spoofed headers.
+    let blocked_res = app.oneshot(make_req("Question 6", 6)).await.unwrap();
     assert_eq!(blocked_res.status(), StatusCode::TOO_MANY_REQUESTS);
     let blocked_bytes = blocked_res.into_body().collect().await.unwrap().to_bytes();
     let blocked_json: Value = serde_json::from_slice(&blocked_bytes).unwrap();

@@ -10,6 +10,8 @@ use crate::domain::errors::DomainError;
 use crate::domain::ports::AiAdvisor;
 
 const MAX_QUESTION_CHARS: usize = 400;
+const MAX_PLANETS: usize = 12;
+const MAX_CHART_FIELD_CHARS: usize = 80;
 const MAX_CACHE_ENTRIES: usize = 512;
 const MAX_TRACKED_IPS: usize = 4096;
 
@@ -48,6 +50,7 @@ impl AskAiAdvisorUseCase {
                 question.locale,
             )));
         }
+        validate_chart_summary(&question.chart_summary)?;
 
         let compact_chart = format_compact_chart(&question.chart_summary);
         let cache_key = build_cache_key(
@@ -155,6 +158,60 @@ fn normalize_ip(raw: &str) -> String {
     } else {
         trimmed.to_string()
     }
+}
+
+// Bounds chart summary length, planet count, and house numbers (1-12) so oversized
+// or malformed payloads cannot bloat LLM prompts or bypass schema guarantees.
+fn validate_chart_summary(summary: &ChartSummary) -> Result<(), DomainError> {
+    validate_required_field(&summary.lagna_or_rising, "lagnaOrRising")?;
+    validate_required_field(&summary.sun_sign, "sunSign")?;
+    validate_required_field(&summary.moon_sign, "moonSign")?;
+    validate_optional_field(summary.nakshatra.as_deref(), "nakshatra")?;
+    validate_optional_field(summary.mahadasha.as_deref(), "mahadasha")?;
+    validate_optional_field(summary.antardasha.as_deref(), "antardasha")?;
+
+    if summary.planets.len() > MAX_PLANETS {
+        return Err(DomainError::Validation(format!(
+            "chartSummary.planets may contain at most {MAX_PLANETS} entries"
+        )));
+    }
+    for planet in &summary.planets {
+        validate_required_field(&planet.planet, "planet.planet")?;
+        validate_required_field(&planet.sign, "planet.sign")?;
+        if !(1..=12).contains(&planet.house) {
+            return Err(DomainError::Validation(format!(
+                "planet.house must be between 1 and 12 (got {})",
+                planet.house
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_required_field(value: &str, field: &str) -> Result<(), DomainError> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Err(DomainError::Validation(format!(
+            "{field} must not be empty"
+        )));
+    }
+    if trimmed.chars().count() > MAX_CHART_FIELD_CHARS {
+        return Err(DomainError::Validation(format!(
+            "{field} exceeds maximum {MAX_CHART_FIELD_CHARS} characters"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_optional_field(value: Option<&str>, field: &str) -> Result<(), DomainError> {
+    if let Some(raw) = value {
+        if raw.trim().chars().count() > MAX_CHART_FIELD_CHARS {
+            return Err(DomainError::Validation(format!(
+                "{field} exceeds maximum {MAX_CHART_FIELD_CHARS} characters"
+            )));
+        }
+    }
+    Ok(())
 }
 
 // Formats only astrological placements and active Dasha windows so no PII
@@ -435,5 +492,57 @@ mod tests {
             .await
             .unwrap_err();
         assert!(matches!(too_long, DomainError::Validation(_)));
+    }
+
+    #[tokio::test]
+    async fn validates_chart_summary_bounds_and_houses() {
+        let mock = Arc::new(MockAdvisor::new());
+        let use_case = AskAiAdvisorUseCase::new(mock, 5);
+
+        let mut too_many_planets = sample_summary();
+        too_many_planets.planets = (0..13)
+            .map(|i| CompactPlanet {
+                planet: format!("P{i}"),
+                sign: "Aries".to_string(),
+                house: 1,
+                retrograde: false,
+            })
+            .collect();
+        let err = use_case
+            .execute(AiQuestion {
+                chart_summary: too_many_planets,
+                question: "Career?".to_string(),
+                locale: Locale::En,
+                client_ip: "127.0.0.1".to_string(),
+            })
+            .await
+            .unwrap_err();
+        assert!(matches!(err, DomainError::Validation(_)));
+
+        let mut bad_house = sample_summary();
+        bad_house.planets[0].house = 13;
+        let err = use_case
+            .execute(AiQuestion {
+                chart_summary: bad_house,
+                question: "Career?".to_string(),
+                locale: Locale::En,
+                client_ip: "127.0.0.1".to_string(),
+            })
+            .await
+            .unwrap_err();
+        assert!(matches!(err, DomainError::Validation(_)));
+
+        let mut long_field = sample_summary();
+        long_field.lagna_or_rising = "x".repeat(MAX_CHART_FIELD_CHARS + 1);
+        let err = use_case
+            .execute(AiQuestion {
+                chart_summary: long_field,
+                question: "Career?".to_string(),
+                locale: Locale::En,
+                client_ip: "127.0.0.1".to_string(),
+            })
+            .await
+            .unwrap_err();
+        assert!(matches!(err, DomainError::Validation(_)));
     }
 }
