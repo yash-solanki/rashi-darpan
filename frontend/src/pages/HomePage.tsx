@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { calculateDualChart } from "../api/client";
 import { useAuth } from "../features/auth/authContext";
+import { AiAstrologerCard } from "../features/ai-advisor/AiAstrologerCard";
 import { BirthDetailsForm } from "../features/chart/BirthDetailsForm";
 import { ProfileBar } from "../features/profiles/ProfileBar";
 import type { KundliDetails, KundliProfile } from "../features/profiles/profileStore";
@@ -210,6 +211,9 @@ export function HomePage({ system, locale }: HomePageProps) {
                 : undefined
             }
           />
+          {chart && (
+            <AiAstrologerCard chart={chart} system={system} locale={locale} />
+          )}
         </div>
       </div>
 

@@ -125,18 +125,37 @@
     "showFewerInsights": "Show fewer"
   },
   "ai": {
-    "badge": "Coming Soon · WIP",
-    "title": "AI Astrologer",
-    "description": "Ask personalized questions grounded in your exact birth chart and live planetary transits (currently under development).",
-    "sampleHeading": "Planned Q&A examples:",
-    "sample1": "How does Saturn's current transit affect my career?",
-    "sample2": "What themes does my Moon Nakshatra highlight this year?",
-    "inputPlaceholder": "Ask a chart + transit question (preview disabled while WIP)...",
-    "askButton": "Ask AI (WIP)",
-    "contractNote": "Reserved backend endpoint: POST /api/v1/ai/ask (HTTP 501).",
-    "verifyContract": "Test 501 Contract",
-    "contractVerified": "Server responded (501): {{message}}",
-    "contractFailed": "Could not reach backend /api/v1/ai/ask."
+    "badge": "AI Chart Guide",
+    "title": "Ask About Your Chart",
+    "description": "Ask about career, marriage, finances, health, or timing. Answers use only your calculated placements and dasha — without sharing your name or birth location.",
+    "chipsLabel": "Quick topics",
+    "chips": {
+      "career": {
+        "label": "Career",
+        "prompt": "When can I expect career growth or a job change, and which field suits my chart?"
+      },
+      "marriage": {
+        "label": "Shaadi",
+        "prompt": "What does my chart and current dasha indicate about marriage timing and partnerships?"
+      },
+      "money": {
+        "label": "Paisa",
+        "prompt": "How does my financial stability look in this period, and what simple habit helps?"
+      },
+      "health": {
+        "label": "Health",
+        "prompt": "What wellness habits or stress areas should I be mindful of this year?"
+      }
+    },
+    "inputPlaceholder": "Ask your own question about this chart...",
+    "askButton": "Ask AI",
+    "askingButton": "Reading chart...",
+    "answerHeading": "Chart-Based Guidance",
+    "cachedBadge": "Saved answer",
+    "remainingBadge": "{{count}} / 5 free left today",
+    "emptyError": "Please enter a question or tap one of the topic chips above.",
+    "rateLimitError": "Today's free limit (5 questions/day) is complete. Try again tomorrow.",
+    "genericError": "Could not generate an answer right now. Please try again shortly."
   },
   "guides": {
     "heading": "Zodiac Sign Reference Guides",
