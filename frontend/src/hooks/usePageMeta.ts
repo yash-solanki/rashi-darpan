@@ -36,7 +36,7 @@ export function usePageMeta({ title, description }: PageMetaOptions) {
     upsertMetaTag("name", "twitter:title", title);
     upsertMetaTag("name", "twitter:description", description);
     // Canonical and og:url follow the route so shared/indexed URLs stay clean.
-    const canonicalUrl = `https://rashi-darpan.pages.dev${window.location.pathname}`;
+    const canonicalUrl = `https://kundli.yashss.com${window.location.pathname}`;
     upsertMetaTag("property", "og:url", canonicalUrl);
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
