@@ -10,7 +10,10 @@ import { HomePage } from "./pages/HomePage";
 
 // Lazy-load secondary SEO guide routes to keep the initial calculator bundle lean.
 const GuidePage = lazy(() => import("./pages/GuidePage"));
+const LearnIndexPage = lazy(() => import("./pages/LearnIndexPage"));
+const LearnArticlePage = lazy(() => import("./pages/LearnArticlePage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 const MatchingPage = lazy(() =>
   import("./features/matching/MatchingPage").then((m) => ({ default: m.MatchingPage }))
@@ -44,7 +47,10 @@ export function App() {
                 element={<HomePage system={system} onSystemChange={setSystem} locale={locale} />}
               />
               <Route path="/matching" element={<MatchingPage locale={locale} />} />
+              <Route path="/learn" element={<LearnIndexPage locale={locale} />} />
+              <Route path="/learn/:slug" element={<LearnArticlePage locale={locale} />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
               <Route path="/privacy" element={<LegalPage pageKey="privacy" />} />
               <Route path="/terms" element={<LegalPage pageKey="terms" />} />
               <Route

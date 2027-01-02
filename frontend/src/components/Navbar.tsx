@@ -19,8 +19,14 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navItems = buildNavItems(system);
 
-  const controls = (
-    <div className="flex flex-wrap items-center gap-2.5">
+  const controls = (mobile: boolean) => (
+    <div
+      className={
+        mobile
+          ? "flex flex-wrap items-center gap-2.5"
+          : "flex shrink-0 flex-nowrap items-center gap-2"
+      }
+    >
       <AuthMenu />
       <div
         role="group"
@@ -49,7 +55,7 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
   const navLinks = (mobile: boolean) => (
     <nav
       aria-label={t("app.menuLabel")}
-      className={mobile ? "flex flex-col gap-1.5" : "flex items-center gap-1"}
+      className={mobile ? "flex flex-col gap-1.5" : "flex items-center gap-0.5"}
     >
       {navItems.map((item) => (
         <NavLink
@@ -58,7 +64,9 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
           end={item.end}
           onClick={() => setMenuOpen(false)}
           className={({ isActive }) =>
-            `flex min-h-12 items-center whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+            `flex min-h-12 items-center whitespace-nowrap rounded-xl py-2 text-sm font-medium transition ${
+              mobile ? "px-3.5" : "px-2.5"
+            } ${
               isActive && !item.to.includes("#")
                 ? "bg-cosmic-800 text-white"
                 : "text-slate-300 hover:bg-cosmic-900 hover:text-white"
@@ -73,7 +81,7 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-20 border-b border-gold-500/20 bg-cosmic-950/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
         <Link to="/" className="flex shrink-0 items-center gap-2.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold-400/60 bg-cosmic-800 text-base text-gold-300">
             ☉
@@ -83,9 +91,9 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
           </span>
         </Link>
 
-        <div className="hidden items-center gap-3 xl:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           {navLinks(false)}
-          {controls}
+          {controls(false)}
         </div>
 
         <button
@@ -102,7 +110,7 @@ export function Navbar({ system, locale, onLocaleChange }: NavbarProps) {
       {menuOpen && (
         <div className="border-t border-gold-500/20 px-4 py-3 xl:hidden">
           {navLinks(true)}
-          <div className="mt-3 border-t border-cosmic-700 pt-3">{controls}</div>
+          <div className="mt-3 border-t border-cosmic-700 pt-3">{controls(true)}</div>
         </div>
       )}
     </header>

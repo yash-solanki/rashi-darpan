@@ -13,6 +13,7 @@ export function buildNavItems(system: AstrologySystem): NavItem[] {
   return [
     { key: "kundli", labelKey: "app.navCalculator", to: "/", end: true },
     { key: "matching", labelKey: "app.navMatching", to: "/matching" },
+    { key: "learn", labelKey: "app.navLearnShort", to: "/learn" },
     { key: "guides", labelKey: "app.navGuides", to: `/guides/${system}/aries` },
     { key: "myKundlis", labelKey: "app.navMyKundlis", to: "/#my-kundlis" },
     { key: "about", labelKey: "app.navAbout", to: "/about" },
