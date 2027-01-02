@@ -14,13 +14,18 @@
     "aboutMetaTitle": "About — Rashi Darpan",
     "aboutBody": "Rashi Darpan helps you understand your kundli in simple Hindi and English — free Vedic and Western birth charts, Vimshottari dasha and Kundli matching, without fear or confusing jargon.",
     "aboutMethod": "Charts use Lahiri ayanamsa for Vedic astrology and Placidus houses for Western astrology. Results are for guidance and self-reflection, not a substitute for professional advice.",
+    "aboutMission": "Available at kundli.yashss.com, our goal is to pair accurate astronomical math with clear educational guides so anyone can learn Vedic and Western astrology thoughtfully.",
     "aboutFollow": "Follow Rashi Darpan for daily rashifal videos and updates:",
     "instagram": "Instagram",
     "youtube": "YouTube",
     "footerTagline": "Your kundli, written in the stars.",
+    "footerGuidesHeading": "Astrology Learning Guides",
+    "footerLegalHeading": "Site & Policies",
     "adLabel": "Advertisement",
     "navPrivacy": "Privacy Policy",
-    "navTerms": "Terms"
+    "navTerms": "Terms",
+    "navContact": "Contact",
+    "navLearn": "Astrology Guides"
   },
   "seo": {
     "homeTitle": "Rashi Darpan — Vedic & Western Birth Chart",
@@ -301,65 +306,112 @@
     "showPratyantardashas": "Show pratyantardashas",
     "hidePratyantardashas": "Hide pratyantardashas"
   },
+  "contact": {
+    "metaTitle": "Contact Us — Rashi Darpan",
+    "metaDescription": "Contact Rashi Darpan (kundli.yashss.com) for feedback, chart calculation questions, privacy inquiries, or content corrections.",
+    "title": "Contact Rashi Darpan",
+    "intro": "Have a question about a birth chart calculation, want to suggest a guide topic, or need help with privacy or saved data on kundli.yashss.com? Reach out directly below.",
+    "emailLabel": "Direct Support Email",
+    "responseNote": "We typically reply within 24–48 business hours.",
+    "topics": [
+      {
+        "title": "Chart & Matching Feedback",
+        "body": "Report missing towns, timezone questions, or Dasha display issues with your birth place name and system (Vedic or Western)."
+      },
+      {
+        "title": "Privacy & Data Requests",
+        "body": "Write to us to ask about saved server chart snapshots, AdSense advertising policies, or removing previously computed entries."
+      },
+      {
+        "title": "Editorial Corrections",
+        "body": "Spotted a typo or translation nuance in our Hindi or English astrology guides? Share the article link and we will review it."
+      },
+      {
+        "title": "Partnerships & General",
+        "body": "For open-source collaboration, media inquiries, or advertising questions regarding kundli.yashss.com, email us with a clear subject line."
+      }
+    ]
+  },
+  "learn": {
+    "hubTitle": "Astrology Learning Guides — Rashi Darpan",
+    "hubDescription": "Free bilingual guides in English and Hindi covering how to read a Kundli, 12 houses, 9 planets, Mangal Dosha, Sade Sati, Vimshottari Dasha, Ashtakoota matching, Navamsa, and transits.",
+    "hubHeading": "Astrology Guides & Foundations",
+    "hubSubheading": "Original in-depth articles in plain English and Hindi explaining Vedic Kundli concepts step by step.",
+    "homeSectionTitle": "Learn Vedic Astrology Step by Step",
+    "homeSectionSubtitle": "Explore beginner-friendly, in-depth guides covering houses, planets, Dasha timing, and Kundli matching.",
+    "allGuidesLink": "Browse all 10 guides →",
+    "signGuidesLink": "Explore 12 Rashi Sign Guides →",
+    "breadcrumbHome": "Home",
+    "breadcrumbGuides": "Astrology Guides",
+    "readingTime": "{{minutes}} min read",
+    "keyTakeawaysTitle": "Key Takeaways",
+    "ctaBoxTitle": "Ready to see this in your own chart?",
+    "ctaBoxBody": "Generate your free Vedic Kundli and Western birth wheel with exact degrees, Dasha periods, and daily Gochar transits.",
+    "tryCalculator": "Open Birth Chart Calculator",
+    "tryMatching": "Open Kundli Matching",
+    "relatedTitle": "Continue Reading",
+    "notFoundTitle": "Guide Not Found",
+    "notFoundBody": "We could not find that guide article. Browse all available guides below."
+  },
   "legal": {
-    "updated": "Last updated: 31 December 2026",
+    "updated": "Last updated: 2 January 2027",
     "contact": "Questions? Contact us at",
     "privacyTitle": "Privacy Policy",
     "privacyMetaTitle": "Privacy Policy — Rashi Darpan",
-    "privacyIntro": "This policy explains what information Rashi Darpan uses when you calculate a kundli or match two kundlis, and what stays only in your browser.",
+    "privacyIntro": "This Privacy Policy explains what information Rashi Darpan (kundli.yashss.com) collects or processes when you calculate a kundli, match two kundlis, use the AI Chart Chat, or read our astrology guides.",
     "privacySections": [
       {
         "heading": "Birth details you enter",
         "body": "When you calculate a chart or kundli matching, the name, date, time and place of birth you enter are sent to our server only to compute the chart. The server also saves a chart snapshot in its database — name, birth time in UTC, timezone, latitude/longitude and the calculated chart — so results can be kept consistent. We do not sell this information."
       },
       {
-        "heading": "Login and saved kundlis stay in your browser",
-        "body": "Accounts on this site are browser-only. Your name, email, a hashed form of your password, your login session and your saved kundli profiles are stored in your browser's local storage on your device. They are not sent to or stored on our server, they do not sync to other devices, and clearing your browser site data deletes them. Because there is no server account, we cannot recover a forgotten password."
+        "heading": "Login, saved kundlis, and browser storage",
+        "body": "Accounts on this site are browser-only. Your name, email, a hashed form of your password, your login session, your preferred system/language, a random device ID for daily AI rate limiting, and your saved kundli profiles are stored in your browser's local storage. Clearing browser site data deletes them. When you use AI Chart Chat, only anonymous planetary placements, active Dasha periods, and your question are sent — never your name, birth date, or birth place."
       },
       {
-        "heading": "Cookies and advertising",
-        "body": "We may show advertisements through Google AdSense. Google and its partners may use cookies to serve ads based on your visits to this and other websites. You can opt out of personalised advertising in Google Ads Settings, and control cookies in your browser settings. Until advertising is enabled, ad spaces on the site are empty placeholders."
+        "heading": "Google AdSense and advertising cookies",
+        "body": "We use or may display advertisements served by Google AdSense on kundli.yashss.com. Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites on the Internet. Google's use of advertising cookies enables it and its partners to serve ads to users based on their visit to kundli.yashss.com and/or other sites. Users may opt out of personalized advertising by visiting Google Ads Settings (https://adssettings.google.com) or opt out of a third-party vendor's use of cookies for personalized advertising by visiting www.aboutads.info/choices. You can also control or block cookies at any time in your browser settings."
       },
       {
-        "heading": "Third-party services",
-        "body": "The site is hosted on Cloudflare Pages and the calculation server runs on Render with a Neon database. These providers process technical data such as IP address and request logs under their own privacy policies."
+        "heading": "Web analytics and third-party hosting",
+        "body": "kundli.yashss.com is hosted on Cloudflare Pages using cookieless Cloudflare Web Analytics to measure aggregate page views and speed without tracking personal identities across sites. The calculation backend runs on Render with a Neon Postgres database, and AI responses run on Cloudflare Workers AI. These providers process standard technical request logs under their own privacy policies."
       },
       {
         "heading": "Your choices",
-        "body": "You can use the calculator without creating an account. You can delete saved kundlis from the site, log out, or clear your browser site data to remove browser-stored information. To ask about a saved chart snapshot, contact us by email."
+        "body": "You can use the birth chart calculator, matching tool, and all educational guides without creating an account. You can delete saved kundlis from the site, log out, or clear your browser site data at any time. To request help regarding a saved chart snapshot, contact therashidarpan@gmail.com."
       },
       {
         "heading": "Changes to this policy",
-        "body": "If this policy changes, the updated version will be posted on this page with a new date."
+        "body": "If this policy changes, the updated version will be posted on this page at https://kundli.yashss.com/privacy with a new effective date."
       }
     ],
     "termsTitle": "Terms of Use",
     "termsMetaTitle": "Terms of Use — Rashi Darpan",
-    "termsIntro": "By using Rashi Darpan you agree to these terms. Please read them along with our Privacy Policy.",
+    "termsIntro": "By using Rashi Darpan (kundli.yashss.com), you agree to these terms. Please read them alongside our Privacy Policy.",
     "termsSections": [
       {
         "heading": "Astrology disclaimer",
-        "body": "Kundli, dasha, matching scores and rashifal content on this site are for guidance, learning and self-reflection only. They are not professional, medical, legal, financial or relationship advice, and no result is guaranteed. Please make important life decisions with qualified professionals and your own judgement."
+        "body": "Kundli, dasha, matching scores, AI chart chat answers, and guide articles on kundli.yashss.com are for educational guidance and self-reflection only. They are not professional medical, legal, financial, or relationship advice, and no specific outcome is guaranteed."
       },
       {
         "heading": "Accuracy of calculations",
-        "body": "Charts use Lahiri ayanamsa for Vedic astrology and Placidus houses for Western astrology. Results depend on the birth date, time and place you enter; a wrong time or place gives a wrong chart. Dasha dates use a 365.25-day year and may differ by a few days from some panchangs. Kundli matching uses standard Ashtakoota tables with common simplifications, and Mangal dosha shown here does not include all cancellation rules."
+        "body": "Charts use Lahiri ayanamsa for Vedic astrology and Placidus houses for Western astrology. Results depend on the birth date, time and place you enter; an inaccurate time or place produces an inaccurate chart. Dasha dates use a 365.25-day year and may differ by a few days from some panchangs. Kundli matching uses standard Ashtakoota tables with common simplifications, and Mangal Dosha checks do not evaluate every regional cancellation rule."
       },
       {
         "heading": "Browser-only accounts",
-        "body": "Login accounts and saved kundlis exist only in your browser. We cannot recover your password, restore deleted profiles, or transfer them to another device. Keep your own record of important birth details."
+        "body": "Login accounts and saved kundlis exist only in your browser's local storage. We cannot recover forgotten passwords, restore cleared profiles, or sync them across devices. Keep your own record of important birth details."
       },
       {
         "heading": "Acceptable use",
-        "body": "Do not misuse the site, attempt to break or overload the service, scrape it in a way that harms availability, or enter someone else's personal details without their permission."
+        "body": "Do not misuse the site, attempt to break or overload the service, run automated scraping that harms availability, or enter another person's personal details without their consent."
       },
       {
         "heading": "Content and availability",
-        "body": "Site content and design belong to Rashi Darpan unless stated otherwise. The service is provided as-is and may change or be unavailable at times without notice."
+        "body": "Original articles, translations, and site design belong to Rashi Darpan unless stated otherwise. Source code is open-source under AGPL-3.0-or-later. The service is provided as-is and may change or be temporarily unavailable without notice."
       },
       {
         "heading": "Changes to these terms",
-        "body": "If these terms change, the updated version will be posted on this page with a new date. Continued use means you accept the updated terms."
+        "body": "Updated terms will be posted at https://kundli.yashss.com/terms with a revised date. Continued use of the site constitutes acceptance of the updated terms."
       }
     ]
   }

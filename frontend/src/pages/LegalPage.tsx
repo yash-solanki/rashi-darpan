@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { usePageMeta } from "../hooks/usePageMeta";
@@ -31,15 +32,20 @@ export function LegalPage({ pageKey }: { pageKey: "privacy" | "terms" }) {
           <p className="text-sm leading-relaxed text-slate-300">{section.body}</p>
         </div>
       ))}
-      <p className="text-sm leading-relaxed text-slate-300">
-        {t("legal.contact")}{" "}
-        <a
-          href="mailto:therashidarpan@gmail.com"
-          className="font-medium text-gold-300 underline"
-        >
-          therashidarpan@gmail.com
-        </a>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gold-500/20 pt-5 text-sm leading-relaxed text-slate-300">
+        <p>
+          {t("legal.contact")}{" "}
+          <a
+            href="mailto:therashidarpan@gmail.com"
+            className="font-medium text-gold-300 underline"
+          >
+            therashidarpan@gmail.com
+          </a>
+        </p>
+        <Link to="/contact" className="font-medium text-gold-300 underline hover:text-gold-200">
+          {t("app.navContact")}
+        </Link>
+      </div>
     </section>
   );
 }

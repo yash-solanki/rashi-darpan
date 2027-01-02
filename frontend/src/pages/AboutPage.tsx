@@ -1,10 +1,11 @@
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { SOCIAL_LINKS } from "../components/socialLinks";
 import { usePageMeta } from "../hooks/usePageMeta";
 
 // About page explains the brand and method in plain language for trust.
-// Social links reuse the shared config, same as the footer.
+// Links visitors to Contact, Learning Guides, Privacy Policy, and Terms.
 export function AboutPage() {
   const { t } = useTranslation();
   usePageMeta({ title: t("app.aboutMetaTitle"), description: t("app.aboutBody") });
@@ -17,6 +18,7 @@ export function AboutPage() {
       </h1>
       <p className="text-base leading-relaxed text-slate-200">{t("app.aboutBody")}</p>
       <p className="text-sm leading-relaxed text-slate-400">{t("app.aboutMethod")}</p>
+      <p className="text-sm leading-relaxed text-slate-300">{t("app.aboutMission")}</p>
       <div className="space-y-3">
         <p className="text-sm font-medium text-slate-300">{t("app.aboutFollow")}</p>
         <div className="flex flex-wrap justify-center gap-2">
@@ -32,6 +34,20 @@ export function AboutPage() {
             </a>
           ))}
         </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-4 border-t border-gold-500/20 pt-5 text-sm">
+        <Link to="/learn" className="text-gold-300 underline hover:text-gold-200">
+          {t("app.navLearn")}
+        </Link>
+        <Link to="/contact" className="text-gold-300 underline hover:text-gold-200">
+          {t("app.navContact")}
+        </Link>
+        <Link to="/privacy" className="text-gold-300 underline hover:text-gold-200">
+          {t("app.navPrivacy")}
+        </Link>
+        <Link to="/terms" className="text-gold-300 underline hover:text-gold-200">
+          {t("app.navTerms")}
+        </Link>
       </div>
     </section>
   );
