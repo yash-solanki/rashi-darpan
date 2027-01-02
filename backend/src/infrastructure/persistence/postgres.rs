@@ -15,8 +15,11 @@ use crate::domain::entities::{
     SignGuide,
 };
 use crate::domain::errors::DomainError;
-use crate::domain::ports::{ChartRepository, CityRepository, InsightLookup, RuleRepository};
+use crate::domain::ports::{
+    AiQuotaRepository, ChartRepository, CityRepository, InsightLookup, RuleRepository,
+};
 
+use super::in_memory_quota::InMemoryAiQuotaRepository;
 use super::seed_fallback::SeedFallbackRepository;
 
 /// Connects a tuned SQLx pool for serverless Postgres (Neon), returning `None` if `DATABASE_URL` is unset.
@@ -290,6 +293,116 @@ impl ChartRepository for PostgresChartRepository {
         .await
         .map_err(|err| DomainError::Persistence(format!("saved_charts insert failed: {err}")))?;
 
+        Ok(())
+    }
+}
+
+// Persists per-user daily AI usage in Neon Postgres so counts survive server restarts.
+#[derive(Debug, Clone)]
+pub struct PostgresAiQuotaRepository {
+    pool: PgPool,
+    fallback: InMemoryAiQuotaRepository,
+}
+
+impl PostgresAiQuotaRepository {
+    pub fn new(pool: PgPool) -> Self {
+        Self {
+            pool,
+            fallback: InMemoryAiQuotaRepository::new(),
+        }
+    }
+}
+
+#[async_trait]
+impl AiQuotaRepository for PostgresAiQuotaRepository {
+    async fn get_used(&self, user_key: &str, quota_day: &str) -> Result<u32, DomainError> {
+        let row = sqlx::query(
+            "SELECT used_count FROM ai_daily_quota WHERE identity_key = $1 AND quota_day = $2",
+        )
+        .bind(user_key)
+        .bind(quota_day)
+        .fetch_optional(&self.pool)
+        .await;
+
+        match row {
+            Ok(Some(record)) => Ok(record.get::<i32, _>("used_count").max(0) as u32),
+            Ok(None) => Ok(0),
+            Err(err) => {
+                warn!(error = %err, "ai_daily_quota lookup failed; using memory fallback");
+                self.fallback.get_used(user_key, quota_day).await
+            }
+        }
+    }
+
+    async fn try_consume(
+        &self,
+        user_key: &str,
+        quota_day: &str,
+        daily_limit: u32,
+    ) -> Result<Option<u32>, DomainError> {
+        let seed_res = sqlx::query(
+            r#"
+            INSERT INTO ai_daily_quota (identity_key, quota_day, used_count)
+            VALUES ($1, $2, 0)
+            ON CONFLICT (identity_key, quota_day) DO NOTHING
+            "#,
+        )
+        .bind(user_key)
+        .bind(quota_day)
+        .execute(&self.pool)
+        .await;
+
+        if let Err(err) = seed_res {
+            warn!(error = %err, "ai_daily_quota insert failed; using memory fallback");
+            return self
+                .fallback
+                .try_consume(user_key, quota_day, daily_limit)
+                .await;
+        }
+
+        let updated = sqlx::query(
+            r#"
+            UPDATE ai_daily_quota
+            SET used_count = used_count + 1, updated_at = NOW()
+            WHERE identity_key = $1 AND quota_day = $2 AND used_count < $3
+            RETURNING used_count
+            "#,
+        )
+        .bind(user_key)
+        .bind(quota_day)
+        .bind(daily_limit as i32)
+        .fetch_optional(&self.pool)
+        .await;
+
+        match updated {
+            Ok(Some(record)) => Ok(Some(record.get::<i32, _>("used_count").max(0) as u32)),
+            Ok(None) => Ok(None),
+            Err(err) => {
+                warn!(error = %err, "ai_daily_quota consume failed; using memory fallback");
+                self.fallback
+                    .try_consume(user_key, quota_day, daily_limit)
+                    .await
+            }
+        }
+    }
+
+    async fn refund(&self, user_key: &str, quota_day: &str) -> Result<(), DomainError> {
+        let res = sqlx::query(
+            r#"
+            UPDATE ai_daily_quota
+            SET used_count = GREATEST(0, used_count - 1), updated_at = NOW()
+            WHERE identity_key = $1 AND quota_day = $2
+            "#,
+        )
+        .bind(user_key)
+        .bind(quota_day)
+        .execute(&self.pool)
+        .await;
+
+        if let Err(err) = res {
+            warn!(error = %err, "ai_daily_quota refund failed; using memory fallback");
+            return self.fallback.refund(user_key, quota_day).await;
+        }
         Ok(())
     }
 }

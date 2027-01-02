@@ -1,5 +1,5 @@
 //! Grounded AI Astrologer use case with prompt sanitization, bounded chat history,
-//! response caching, and per-IP daily rate limiting backed by an exchangeable `AiAdvisor` port.
+//! response caching, and persistent per-user daily quota via `AiAdvisor` and `AiQuotaRepository`.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -9,7 +9,7 @@ use crate::domain::entities::{
     AiAnswer, AiQuestion, AiQuotaStatus, ChartSummary, ChatTurn, Locale,
 };
 use crate::domain::errors::DomainError;
-use crate::domain::ports::AiAdvisor;
+use crate::domain::ports::{AiAdvisor, AiQuotaRepository};
 
 const MAX_QUESTION_CHARS: usize = 400;
 const MAX_PLANETS: usize = 12;
@@ -17,43 +17,39 @@ const MAX_CHART_FIELD_CHARS: usize = 80;
 const MAX_HISTORY_TURNS: usize = 6;
 const MAX_HISTORY_MSG_CHARS: usize = 2000;
 const MAX_CACHE_ENTRIES: usize = 512;
-const MAX_TRACKED_IPS: usize = 4096;
 
 #[derive(Clone)]
 pub struct AskAiAdvisorUseCase {
     advisor: Arc<dyn AiAdvisor>,
+    quota_repo: Arc<dyn AiQuotaRepository>,
     daily_limit: u32,
-    state: Arc<Mutex<AdvisorState>>,
-}
-
-#[derive(Default)]
-struct AdvisorState {
-    cache: HashMap<String, String>,
-    quota_day: u64,
-    ip_counts: HashMap<String, u32>,
+    cache: Arc<Mutex<HashMap<String, String>>>,
 }
 
 impl AskAiAdvisorUseCase {
-    pub fn new(advisor: Arc<dyn AiAdvisor>, daily_limit: u32) -> Self {
+    pub fn new(
+        advisor: Arc<dyn AiAdvisor>,
+        quota_repo: Arc<dyn AiQuotaRepository>,
+        daily_limit: u32,
+    ) -> Self {
         Self {
             advisor,
+            quota_repo,
             daily_limit: daily_limit.max(1),
-            state: Arc::new(Mutex::new(AdvisorState::default())),
+            cache: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
-    // Reads authoritative per-IP usage for the current UTC day so frontend never guesses quota.
-    pub fn quota_status(&self, raw_ip: &str) -> AiQuotaStatus {
-        let today = current_utc_day();
-        let ip = normalize_ip(raw_ip);
-        let mut guard = self.state.lock().expect("ai state mutex poisoned");
-        rollover_day_if_needed(&mut guard, today);
-        let used = guard.ip_counts.get(&ip).copied().unwrap_or(0);
-        AiQuotaStatus {
+    // Reads authoritative persistent usage for the current UTC day so the frontend never guesses quota.
+    pub async fn quota_status(&self, raw_user_key: &str) -> Result<AiQuotaStatus, DomainError> {
+        let today = current_utc_date_string();
+        let user_key = normalize_user_key(raw_user_key);
+        let used = self.quota_repo.get_used(&user_key, &today).await?;
+        Ok(AiQuotaStatus {
             limit: self.daily_limit,
             used_today: used,
             remaining_today: self.daily_limit.saturating_sub(used),
-        }
+        })
     }
 
     pub async fn execute(&self, question: AiQuestion) -> Result<AiAnswer, DomainError> {
@@ -79,107 +75,96 @@ impl AskAiAdvisorUseCase {
             &bounded_history,
             trimmed,
         );
-        let today = current_utc_day();
-        let ip = normalize_ip(&question.client_ip);
+        let today = current_utc_date_string();
+        let user_key = normalize_user_key(&question.user_key);
 
-        // Return cached answers without consuming daily user quota or AI Neurons.
-        if let Some((answer, remaining_today)) = self.lookup_cached(&cache_key, &ip, today) {
+        // Return cached answers without consuming persistent user quota or AI Neurons.
+        if let Some(answer) = self.lookup_cached(&cache_key) {
+            let used = self.quota_repo.get_used(&user_key, &today).await?;
             return Ok(AiAnswer {
                 answer,
                 model: self.advisor.model_id().to_string(),
                 cached: true,
-                remaining_today,
+                remaining_today: self.daily_limit.saturating_sub(used),
                 daily_limit: self.daily_limit,
                 disclaimer: disclaimer_text(question.locale).to_string(),
             });
         }
 
-        self.ensure_quota_available(&ip, today, question.locale)?;
+        // Consume quota atomically before hitting the LLM; refund if generation fails.
+        let Some(used_after) = self
+            .quota_repo
+            .try_consume(&user_key, &today, self.daily_limit)
+            .await?
+        else {
+            return Err(DomainError::RateLimited(localized_quota_error(
+                question.locale,
+                self.daily_limit,
+            )));
+        };
 
         let system_prompt = build_system_prompt(question.locale, &compact_chart);
         let user_prompt = format!("Question: {trimmed}");
-        let generated = self
+        let generated = match self
             .advisor
             .generate(&system_prompt, &bounded_history, &user_prompt)
-            .await?;
+            .await
+        {
+            Ok(text) => text,
+            Err(err) => {
+                let _ = self.quota_repo.refund(&user_key, &today).await;
+                return Err(err);
+            }
+        };
 
-        let remaining_today = self.record_success(cache_key, generated.clone(), ip, today);
+        self.store_cached(cache_key, generated.clone());
         Ok(AiAnswer {
             answer: generated,
             model: self.advisor.model_id().to_string(),
             cached: false,
-            remaining_today,
+            remaining_today: self.daily_limit.saturating_sub(used_after),
             daily_limit: self.daily_limit,
             disclaimer: disclaimer_text(question.locale).to_string(),
         })
     }
 
-    fn lookup_cached(&self, cache_key: &str, ip: &str, today: u64) -> Option<(String, u32)> {
-        let mut guard = self.state.lock().expect("ai state mutex poisoned");
-        rollover_day_if_needed(&mut guard, today);
-        let used = guard.ip_counts.get(ip).copied().unwrap_or(0);
-        let remaining = self.daily_limit.saturating_sub(used);
-        guard
-            .cache
-            .get(cache_key)
-            .cloned()
-            .map(|ans| (ans, remaining))
+    fn lookup_cached(&self, cache_key: &str) -> Option<String> {
+        let guard = self.cache.lock().expect("ai cache mutex poisoned");
+        guard.get(cache_key).cloned()
     }
 
-    fn ensure_quota_available(
-        &self,
-        ip: &str,
-        today: u64,
-        locale: Locale,
-    ) -> Result<(), DomainError> {
-        let mut guard = self.state.lock().expect("ai state mutex poisoned");
-        rollover_day_if_needed(&mut guard, today);
-        let used = guard.ip_counts.get(ip).copied().unwrap_or(0);
-        if used >= self.daily_limit {
-            return Err(DomainError::RateLimited(localized_quota_error(
-                locale,
-                self.daily_limit,
-            )));
+    fn store_cached(&self, cache_key: String, answer: String) {
+        let mut guard = self.cache.lock().expect("ai cache mutex poisoned");
+        if guard.len() >= MAX_CACHE_ENTRIES {
+            guard.clear();
         }
-        Ok(())
-    }
-
-    fn record_success(&self, cache_key: String, answer: String, ip: String, today: u64) -> u32 {
-        let mut guard = self.state.lock().expect("ai state mutex poisoned");
-        rollover_day_if_needed(&mut guard, today);
-
-        if guard.cache.len() >= MAX_CACHE_ENTRIES {
-            guard.cache.clear();
-        }
-        guard.cache.insert(cache_key, answer);
-
-        if guard.ip_counts.len() >= MAX_TRACKED_IPS && !guard.ip_counts.contains_key(&ip) {
-            guard.ip_counts.clear();
-        }
-        let entry = guard.ip_counts.entry(ip).or_insert(0);
-        *entry = entry.saturating_add(1);
-        self.daily_limit.saturating_sub(*entry)
+        guard.insert(cache_key, answer);
     }
 }
 
-fn rollover_day_if_needed(state: &mut AdvisorState, today: u64) {
-    if state.quota_day != today {
-        state.quota_day = today;
-        state.ip_counts.clear();
-    }
-}
-
-fn current_utc_day() -> u64 {
-    SystemTime::now()
+// Pure integer civil-from-days conversion avoids chrono/jiff dependencies inside domain/application.
+fn current_utc_date_string() -> String {
+    let days_since_epoch = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() / 86_400)
-        .unwrap_or(0)
+        .map(|d| (d.as_secs() / 86_400) as i64)
+        .unwrap_or(0);
+    let z = days_since_epoch + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = mp + if mp < 10 { 3 } else { -9 };
+    let year = y + if m <= 2 { 1 } else { 0 };
+    format!("{year:04}-{m:02}-{d:02}")
 }
 
-fn normalize_ip(raw: &str) -> String {
+fn normalize_user_key(raw: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        "local".to_string()
+        "ip:local".to_string()
     } else {
         trimmed.to_string()
     }
@@ -465,17 +450,62 @@ mod tests {
         }
     }
 
+    #[derive(Default)]
+    struct TestQuotaRepo {
+        counts: Mutex<HashMap<(String, String), u32>>,
+    }
+
+    #[async_trait]
+    impl AiQuotaRepository for TestQuotaRepo {
+        async fn get_used(&self, user_key: &str, quota_day: &str) -> Result<u32, DomainError> {
+            let guard = self.counts.lock().unwrap();
+            Ok(guard
+                .get(&(user_key.to_string(), quota_day.to_string()))
+                .copied()
+                .unwrap_or(0))
+        }
+
+        async fn try_consume(
+            &self,
+            user_key: &str,
+            quota_day: &str,
+            daily_limit: u32,
+        ) -> Result<Option<u32>, DomainError> {
+            let mut guard = self.counts.lock().unwrap();
+            let entry = guard
+                .entry((user_key.to_string(), quota_day.to_string()))
+                .or_insert(0);
+            if *entry >= daily_limit {
+                return Ok(None);
+            }
+            *entry += 1;
+            Ok(Some(*entry))
+        }
+
+        async fn refund(&self, user_key: &str, quota_day: &str) -> Result<(), DomainError> {
+            let mut guard = self.counts.lock().unwrap();
+            if let Some(val) = guard.get_mut(&(user_key.to_string(), quota_day.to_string())) {
+                *val = val.saturating_sub(1);
+            }
+            Ok(())
+        }
+    }
+
+    fn test_use_case(mock: Arc<MockAdvisor>, daily_limit: u32) -> AskAiAdvisorUseCase {
+        AskAiAdvisorUseCase::new(mock, Arc::new(TestQuotaRepo::default()), daily_limit)
+    }
+
     #[tokio::test]
     async fn prompt_contains_only_chart_summary_and_caches_identical_questions() {
         let mock = Arc::new(MockAdvisor::new());
-        let use_case = AskAiAdvisorUseCase::new(mock.clone(), 5);
+        let use_case = test_use_case(mock.clone(), 5);
 
         let q = AiQuestion {
             chart_summary: sample_summary(),
             question: "  When will my career improve? ".to_string(),
             history: Vec::new(),
             locale: Locale::En,
-            client_ip: "203.0.113.10".to_string(),
+            user_key: "dev:test-device-1".to_string(),
         };
 
         let first = use_case.execute(q.clone()).await.unwrap();
@@ -502,11 +532,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn enforces_five_questions_per_day_per_ip_and_reports_quota() {
+    async fn enforces_five_questions_per_day_per_user_key_and_reports_quota() {
         let mock = Arc::new(MockAdvisor::new());
-        let use_case = AskAiAdvisorUseCase::new(mock, 5);
+        let use_case = test_use_case(mock, 5);
 
-        assert_eq!(use_case.quota_status("198.51.100.7").remaining_today, 5);
+        assert_eq!(
+            use_case
+                .quota_status("dev:user-a")
+                .await
+                .unwrap()
+                .remaining_today,
+            5
+        );
 
         for i in 1..=5 {
             let res = use_case
@@ -515,12 +552,19 @@ mod tests {
                     question: format!("Question number {i}?"),
                     history: Vec::new(),
                     locale: Locale::En,
-                    client_ip: "198.51.100.7".to_string(),
+                    user_key: "dev:user-a".to_string(),
                 })
                 .await
                 .unwrap();
             assert_eq!(res.remaining_today, 5 - i);
-            assert_eq!(use_case.quota_status("198.51.100.7").remaining_today, 5 - i);
+            assert_eq!(
+                use_case
+                    .quota_status("dev:user-a")
+                    .await
+                    .unwrap()
+                    .remaining_today,
+                5 - i
+            );
         }
 
         let sixth = use_case
@@ -529,30 +573,30 @@ mod tests {
                 question: "Question number 6?".to_string(),
                 history: Vec::new(),
                 locale: Locale::En,
-                client_ip: "198.51.100.7".to_string(),
+                user_key: "dev:user-a".to_string(),
             })
             .await
-            .expect_err("6th unique question from same IP should rate-limit");
+            .expect_err("6th unique question from same user key should rate-limit");
         assert!(matches!(sixth, DomainError::RateLimited(_)));
 
-        // Different IP still has its own 5-question allowance.
-        let other_ip = use_case
+        // Different user identity still has its own 5-question allowance.
+        let other_user = use_case
             .execute(AiQuestion {
                 chart_summary: sample_summary(),
                 question: "Question number 6?".to_string(),
                 history: Vec::new(),
                 locale: Locale::Hi,
-                client_ip: "198.51.100.8".to_string(),
+                user_key: "acct:user-b".to_string(),
             })
             .await
             .unwrap();
-        assert_eq!(other_ip.remaining_today, 4);
+        assert_eq!(other_user.remaining_today, 4);
     }
 
     #[tokio::test]
     async fn caps_conversation_history_and_separates_follow_up_cache_keys() {
         let mock = Arc::new(MockAdvisor::new());
-        let use_case = AskAiAdvisorUseCase::new(mock.clone(), 5);
+        let use_case = test_use_case(mock.clone(), 5);
 
         let long_history: Vec<ChatTurn> = (1..=10)
             .map(|i| ChatTurn {
@@ -571,7 +615,7 @@ mod tests {
                 question: "Uske baad kya hoga?".to_string(),
                 history: long_history,
                 locale: Locale::Hi,
-                client_ip: "203.0.113.11".to_string(),
+                user_key: "dev:follow-up".to_string(),
             })
             .await
             .unwrap();
@@ -591,7 +635,7 @@ mod tests {
                     content: "Different topic".to_string(),
                 }],
                 locale: Locale::Hi,
-                client_ip: "203.0.113.11".to_string(),
+                user_key: "dev:follow-up".to_string(),
             })
             .await
             .unwrap();
@@ -602,7 +646,7 @@ mod tests {
     #[tokio::test]
     async fn rejects_empty_and_overlong_questions() {
         let mock = Arc::new(MockAdvisor::new());
-        let use_case = AskAiAdvisorUseCase::new(mock, 5);
+        let use_case = test_use_case(mock, 5);
 
         let empty = use_case
             .execute(AiQuestion {
@@ -610,7 +654,7 @@ mod tests {
                 question: "   ".to_string(),
                 history: Vec::new(),
                 locale: Locale::En,
-                client_ip: "127.0.0.1".to_string(),
+                user_key: "ip:127.0.0.1".to_string(),
             })
             .await
             .unwrap_err();
@@ -622,7 +666,7 @@ mod tests {
                 question: "a".repeat(MAX_QUESTION_CHARS + 1),
                 history: Vec::new(),
                 locale: Locale::Hi,
-                client_ip: "127.0.0.1".to_string(),
+                user_key: "ip:127.0.0.1".to_string(),
             })
             .await
             .unwrap_err();
@@ -632,7 +676,7 @@ mod tests {
     #[tokio::test]
     async fn validates_chart_summary_bounds_and_houses() {
         let mock = Arc::new(MockAdvisor::new());
-        let use_case = AskAiAdvisorUseCase::new(mock, 5);
+        let use_case = test_use_case(mock, 5);
 
         let mut too_many_planets = sample_summary();
         too_many_planets.planets = (0..13)
@@ -649,7 +693,7 @@ mod tests {
                 question: "Career?".to_string(),
                 history: Vec::new(),
                 locale: Locale::En,
-                client_ip: "127.0.0.1".to_string(),
+                user_key: "ip:127.0.0.1".to_string(),
             })
             .await
             .unwrap_err();
@@ -663,7 +707,7 @@ mod tests {
                 question: "Career?".to_string(),
                 history: Vec::new(),
                 locale: Locale::En,
-                client_ip: "127.0.0.1".to_string(),
+                user_key: "ip:127.0.0.1".to_string(),
             })
             .await
             .unwrap_err();
@@ -677,7 +721,7 @@ mod tests {
                 question: "Career?".to_string(),
                 history: Vec::new(),
                 locale: Locale::En,
-                client_ip: "127.0.0.1".to_string(),
+                user_key: "ip:127.0.0.1".to_string(),
             })
             .await
             .unwrap_err();

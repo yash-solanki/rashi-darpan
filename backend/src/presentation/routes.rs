@@ -4,6 +4,7 @@ use std::convert::Infallible;
 use std::net::{IpAddr, SocketAddr};
 
 use axum::extract::{ConnectInfo, FromRequestParts, Path, Query, State};
+use axum::http::header::HeaderName;
 use axum::http::request::Parts;
 use axum::http::{header, HeaderMap, HeaderValue, Method};
 use axum::routing::{get, post};
@@ -38,16 +39,21 @@ pub struct AppState {
 }
 
 pub fn build_router(state: AppState, frontend_origin: &str) -> Router {
+    let allowed_headers = [
+        header::CONTENT_TYPE,
+        header::ACCEPT,
+        HeaderName::from_static("x-astro-user-id"),
+    ];
     let cors = if let Ok(origin) = HeaderValue::from_str(frontend_origin) {
         CorsLayer::new()
             .allow_origin(origin)
             .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
-            .allow_headers([header::CONTENT_TYPE, header::ACCEPT])
+            .allow_headers(allowed_headers)
     } else {
         CorsLayer::new()
             .allow_origin(Any)
             .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
-            .allow_headers([header::CONTENT_TYPE, header::ACCEPT])
+            .allow_headers(allowed_headers)
     };
 
     Router::new()
@@ -135,13 +141,13 @@ async fn ask_ai_handler(
     headers: HeaderMap,
     Json(payload): Json<AskAiRequest>,
 ) -> Result<Json<AskAiResponse>, ApiError> {
-    let client_ip = extract_client_ip(&headers, peer_ip);
+    let user_key = extract_user_identity(&headers, peer_ip);
     let question = AiQuestion {
         chart_summary: payload.chart_summary.into(),
         question: payload.question,
         history: payload.history.into_iter().map(Into::into).collect(),
         locale: payload.locale.map(Into::into).unwrap_or_default(),
-        client_ip,
+        user_key,
     };
     let answer = state.ask_ai_advisor.execute(question).await?;
     Ok(Json(answer.into()))
@@ -151,15 +157,32 @@ async fn ai_quota_handler(
     State(state): State<AppState>,
     PeerIp(peer_ip): PeerIp,
     headers: HeaderMap,
-) -> Json<AiQuotaResponse> {
-    let client_ip = extract_client_ip(&headers, peer_ip);
-    Json(state.ask_ai_advisor.quota_status(&client_ip).into())
+) -> Result<Json<AiQuotaResponse>, ApiError> {
+    let user_key = extract_user_identity(&headers, peer_ip);
+    let quota = state.ask_ai_advisor.quota_status(&user_key).await?;
+    Ok(Json(quota.into()))
+}
+
+// Identifies the user by persistent account/device header so mobile IP switches never reset or
+// scramble their daily quota; falls back to IP when unauthenticated scripts omit the header.
+fn extract_user_identity(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> String {
+    if let Some(raw) = headers.get("x-astro-user-id").and_then(|v| v.to_str().ok()) {
+        let trimmed = raw.trim();
+        let valid_prefix = trimmed.starts_with("acct:") || trimmed.starts_with("dev:");
+        let valid_chars = trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, ':' | '-' | '_'));
+        if valid_prefix && (8..=96).contains(&trimmed.len()) && valid_chars {
+            return trimmed.to_string();
+        }
+    }
+    format!("ip:{}", extract_client_ip(headers, peer_ip))
 }
 
 // Takes the rightmost valid IpAddr from X-Forwarded-For (appended by Render's reverse proxy)
 // then falls back to TCP peer IP, ignoring spoofable CF-Connecting-IP and leftmost XFF entries.
-// Limitation: direct callers behind shared/rotating proxies or spoofing unstripped headers can
-// still bypass soft limits; strict enforcement requires a trusted-proxy CIDR list or Turnstile.
+// Limitation: headerless direct callers can still rotate user_key via custom header or proxies;
+// strict anti-abuse enforcement would require signed JWT sessions or Cloudflare Turnstile.
 fn extract_client_ip(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> String {
     if let Some(forwarded) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
         if let Some(ip) = forwarded

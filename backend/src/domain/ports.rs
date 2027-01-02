@@ -84,3 +84,19 @@ pub trait AiAdvisor: Send + Sync {
         user_prompt: &str,
     ) -> Result<String, DomainError>;
 }
+
+// Persistent per-user daily quota storage so counts survive server restarts and IP changes.
+#[async_trait]
+pub trait AiQuotaRepository: Send + Sync {
+    async fn get_used(&self, user_key: &str, quota_day: &str) -> Result<u32, DomainError>;
+
+    // Atomically checks and increments quota if under `daily_limit`, returning the new count.
+    async fn try_consume(
+        &self,
+        user_key: &str,
+        quota_day: &str,
+        daily_limit: u32,
+    ) -> Result<Option<u32>, DomainError>;
+
+    async fn refund(&self, user_key: &str, quota_day: &str) -> Result<(), DomainError>;
+}
