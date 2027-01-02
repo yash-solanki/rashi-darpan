@@ -1,3 +1,1 @@
-# ads.txt placeholder for kundli.yashss.com
-# Add your authorized Google AdSense line once publisher approval is complete:
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-9875851819156425, DIRECT, f08c47fec0942fa0
