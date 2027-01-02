@@ -68,14 +68,15 @@ impl AskAiAdvisorUseCase {
 
         let bounded_history = sanitize_history(&question.history);
         let compact_chart = format_compact_chart(&question.chart_summary);
+        let today = current_utc_date_string();
         let cache_key = build_cache_key(
             self.advisor.model_id(),
             question.locale,
+            &today,
             &compact_chart,
             &bounded_history,
             trimmed,
         );
-        let today = current_utc_date_string();
         let user_key = normalize_user_key(&question.user_key);
 
         // Return cached answers without consuming persistent user quota or AI Neurons.
@@ -103,7 +104,7 @@ impl AskAiAdvisorUseCase {
             )));
         };
 
-        let system_prompt = build_system_prompt(question.locale, &compact_chart);
+        let system_prompt = build_system_prompt(question.locale, &today, &compact_chart);
         let user_prompt = format!("Question: {trimmed}");
         let generated = match self
             .advisor
@@ -293,6 +294,7 @@ fn format_compact_chart(summary: &ChartSummary) -> String {
 fn build_cache_key(
     model: &str,
     locale: Locale,
+    current_date: &str,
     compact_chart: &str,
     history: &[ChatTurn],
     question: &str,
@@ -316,12 +318,14 @@ fn build_cache_key(
         .collect::<Vec<_>>()
         .join(">");
     format!(
-        "{model}|{}|{compact_chart}|{history_sig}|{norm_q}",
+        "{model}|{}|{current_date}|{compact_chart}|{history_sig}|{norm_q}",
         locale.as_str()
     )
 }
 
-fn build_system_prompt(locale: Locale, compact_chart: &str) -> String {
+// Includes current UTC date alongside Dasha periods so time-relative answers stay accurate
+// while keeping all birth date/place/coordinate PII stripped from the LLM prompt.
+fn build_system_prompt(locale: Locale, current_date: &str, compact_chart: &str) -> String {
     let lang_rule = match locale {
         Locale::En => "Reply in clear, warm, everyday English.",
         Locale::Hi => {
@@ -331,13 +335,14 @@ fn build_system_prompt(locale: Locale, compact_chart: &str) -> String {
     format!(
         "You are an experienced astrology guide for Rashi Darpan.\n\
          STRICT RULES:\n\
-         1. Base your answer ONLY on the chart summary below, Dasha periods, and the ongoing chat history. Never invent extra planets, houses, transits, or dates.\n\
-         2. Reference the relevant placements and active Dasha timing when answering, and directly continue context for follow-up questions.\n\
+         1. Base your answer ONLY on Today's Date ({current_date}), the chart summary below, Dasha periods, and the ongoing chat history. Never invent extra planets, houses, transits, or dates.\n\
+         2. Use Today's Date ({current_date}) when judging current vs. upcoming Dasha or year timing, reference relevant placements, and directly continue context for follow-up questions.\n\
          3. Stay calm and encouraging: NO fear-mongering, NO predictions of death, tragedy, or disaster.\n\
          4. NO medical, legal, or financial investment advice.\n\
          5. NEVER suggest buying gemstones, stones, or costly rituals; offer only a simple, free everyday habit/remedy.\n\
          6. Keep the answer around 150-220 words in short, readable paragraphs.\n\
          7. {lang_rule}\n\n\
+         Today's Date (UTC): {current_date}\n\n\
          Chart Summary:\n{compact_chart}"
     )
 }
@@ -515,6 +520,8 @@ mod tests {
         assert_eq!(mock.calls.load(Ordering::SeqCst), 1);
 
         let prompt = mock.last_system_prompt.lock().unwrap().clone();
+        let expected_date_line = format!("Today's Date (UTC): {}", current_utc_date_string());
+        assert!(prompt.contains(&expected_date_line));
         assert!(prompt.contains("Kanya (Virgo)"));
         assert!(prompt.contains("Revati Pada 3"));
         assert!(!prompt.contains("1995-"));
