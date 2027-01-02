@@ -2,6 +2,7 @@
 
 use async_trait::async_trait;
 
+use crate::domain::entities::ChatTurn;
 use crate::domain::errors::DomainError;
 use crate::domain::ports::AiAdvisor;
 
@@ -23,6 +24,7 @@ impl AiAdvisor for ComingSoonAiAdvisor {
     async fn generate(
         &self,
         _system_prompt: &str,
+        _history: &[ChatTurn],
         _user_prompt: &str,
     ) -> Result<String, DomainError> {
         Err(DomainError::ServiceUnavailable(

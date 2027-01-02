@@ -5,6 +5,7 @@ pub struct AppConfig {
     pub port: u16,
     pub database_url: Option<String>,
     pub frontend_origin: String,
+    pub cloudflare_ai_base_url: String,
     pub cloudflare_account_id: Option<String>,
     pub cloudflare_api_token: Option<String>,
     pub cloudflare_ai_model: String,
@@ -24,6 +25,9 @@ impl AppConfig {
         let frontend_origin =
             non_empty_env("FRONTEND_ORIGIN").unwrap_or_else(|| "http://localhost:5173".to_string());
 
+        let cloudflare_ai_base_url = non_empty_env("CLOUDFLARE_AI_BASE_URL")
+            .map(|v| v.trim_end_matches('/').to_string())
+            .unwrap_or_else(|| "https://api.cloudflare.com/client/v4".to_string());
         let cloudflare_account_id = non_empty_env("CLOUDFLARE_ACCOUNT_ID");
         let cloudflare_api_token = non_empty_env("CLOUDFLARE_API_TOKEN");
         let cloudflare_ai_model = non_empty_env("CLOUDFLARE_AI_MODEL")
@@ -38,6 +42,7 @@ impl AppConfig {
             port,
             database_url,
             frontend_origin,
+            cloudflare_ai_base_url,
             cloudflare_account_id,
             cloudflare_api_token,
             cloudflare_ai_model,

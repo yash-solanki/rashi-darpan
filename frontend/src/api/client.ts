@@ -1,4 +1,5 @@
 import type {
+  AiQuotaResponse,
   AskAiRequest,
   AskAiResponse,
   AstrologySystem,
@@ -141,6 +142,14 @@ export async function askAiAstrologer(
     throw new ApiClientError(await readErrorMessage(response), response.status);
   }
   return (await response.json()) as AskAiResponse;
+}
+
+export async function fetchAiQuota(signal?: AbortSignal): Promise<AiQuotaResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/ai/quota`, { signal });
+  if (!response.ok) {
+    throw new ApiClientError(await readErrorMessage(response), response.status);
+  }
+  return (await response.json()) as AiQuotaResponse;
 }
 
 // Ashtakoota matching runs server-side so scores use the same ephemeris.

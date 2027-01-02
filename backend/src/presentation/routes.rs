@@ -21,8 +21,9 @@ use crate::application::search_cities::SearchCitiesUseCase;
 use crate::domain::entities::{AiQuestion, AstrologySystem};
 use crate::domain::errors::DomainError;
 use crate::presentation::dto::{
-    AskAiRequest, AskAiResponse, CalculateChartRequest, CalculateChartResponse, CitySearchQuery,
-    CitySearchResponse, GuideQuery, HealthResponse, MatchRequest, MatchResponse, SignGuideResponse,
+    AiQuotaResponse, AskAiRequest, AskAiResponse, CalculateChartRequest, CalculateChartResponse,
+    CitySearchQuery, CitySearchResponse, GuideQuery, HealthResponse, MatchRequest, MatchResponse,
+    SignGuideResponse,
 };
 use crate::presentation::error_mapper::ApiError;
 
@@ -55,6 +56,7 @@ pub fn build_router(state: AppState, frontend_origin: &str) -> Router {
         .route("/api/v1/charts/calculate", post(calculate_chart_handler))
         .route("/api/v1/guides/{system}/{sign_key}", get(get_guide_handler))
         .route("/api/v1/ai/ask", post(ask_ai_handler))
+        .route("/api/v1/ai/quota", get(ai_quota_handler))
         .route("/api/v1/matching", post(match_handler))
         // Cap request bodies at 64 KiB and compress JSON responses with gzip/brotli.
         .layer(RequestBodyLimitLayer::new(64 * 1024))
@@ -137,11 +139,21 @@ async fn ask_ai_handler(
     let question = AiQuestion {
         chart_summary: payload.chart_summary.into(),
         question: payload.question,
+        history: payload.history.into_iter().map(Into::into).collect(),
         locale: payload.locale.map(Into::into).unwrap_or_default(),
         client_ip,
     };
     let answer = state.ask_ai_advisor.execute(question).await?;
     Ok(Json(answer.into()))
+}
+
+async fn ai_quota_handler(
+    State(state): State<AppState>,
+    PeerIp(peer_ip): PeerIp,
+    headers: HeaderMap,
+) -> Json<AiQuotaResponse> {
+    let client_ip = extract_client_ip(&headers, peer_ip);
+    Json(state.ask_ai_advisor.quota_status(&client_ip).into())
 }
 
 // Takes the rightmost valid IpAddr from X-Forwarded-For (appended by Render's reverse proxy)

@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::domain::entities::{
-    AiAnswer, AstrologySystem, BirthInput, ChartSummary, City, CompactPlanet, DualChartResult,
-    InsightItem, Locale, PlanetPlacement, SignGuide, TransitItem, TransitSummary, VedicChart,
-    WesternChart,
+    AiAnswer, AiQuotaStatus, AstrologySystem, BirthInput, ChartSummary, ChatTurn, ChatTurnRole,
+    City, CompactPlanet, DualChartResult, InsightItem, Locale, PlanetPlacement, SignGuide,
+    TransitItem, TransitSummary, VedicChart, WesternChart,
 };
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
@@ -418,11 +418,45 @@ impl From<ChartSummaryDto> for ChartSummary {
     }
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ChatRoleDto {
+    User,
+    Assistant,
+}
+
+impl From<ChatRoleDto> for ChatTurnRole {
+    fn from(value: ChatRoleDto) -> Self {
+        match value {
+            ChatRoleDto::User => ChatTurnRole::User,
+            ChatRoleDto::Assistant => ChatTurnRole::Assistant,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatTurnDto {
+    pub role: ChatRoleDto,
+    pub content: String,
+}
+
+impl From<ChatTurnDto> for ChatTurn {
+    fn from(turn: ChatTurnDto) -> Self {
+        Self {
+            role: turn.role.into(),
+            content: turn.content,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AskAiRequest {
     pub chart_summary: ChartSummaryDto,
     pub question: String,
+    #[serde(default)]
+    pub history: Vec<ChatTurnDto>,
     pub locale: Option<LocaleDto>,
 }
 
@@ -433,6 +467,7 @@ pub struct AskAiResponse {
     pub model: String,
     pub cached: bool,
     pub remaining_today: u32,
+    pub daily_limit: u32,
     pub disclaimer: String,
 }
 
@@ -443,7 +478,26 @@ impl From<AiAnswer> for AskAiResponse {
             model: res.model,
             cached: res.cached,
             remaining_today: res.remaining_today,
+            daily_limit: res.daily_limit,
             disclaimer: res.disclaimer,
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiQuotaResponse {
+    pub limit: u32,
+    pub used_today: u32,
+    pub remaining_today: u32,
+}
+
+impl From<AiQuotaStatus> for AiQuotaResponse {
+    fn from(q: AiQuotaStatus) -> Self {
+        Self {
+            limit: q.limit,
+            used_today: q.used_today,
+            remaining_today: q.remaining_today,
         }
     }
 }

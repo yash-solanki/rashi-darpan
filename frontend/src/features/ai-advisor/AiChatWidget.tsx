@@ -5,10 +5,12 @@ import {
   ApiClientError,
   askAiAstrologer,
   buildCompactChartSummary,
+  fetchAiQuota,
 } from "../../api/client";
 import type {
   AstrologySystem,
   CalculateChartResponse,
+  ChatTurn,
   LocaleCode,
 } from "../../types/astro";
 
@@ -27,9 +29,10 @@ interface ChatMessage {
 }
 
 const CHIP_KEYS = ["career", "marriage", "money", "health"] as const;
+const MAX_HISTORY_TURNS = 6;
 
-// Floating bottom-right chat launcher rendered only after a kundli is calculated,
-// keeping the main page clean while giving instant grounded AI Q&A in a chat drawer.
+// Intercom-style light floating chat widget rendered after a kundli is calculated,
+// sending bounded conversation history and syncing daily quota directly from the backend.
 export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -38,7 +41,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [remainingToday, setRemainingToday] = useState<number | null>(null);
+  const [quota, setQuota] = useState<{ remaining: number; limit: number } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -52,6 +55,18 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
     setLoading(false);
     setNudgeDismissed(false);
   }, [chartScopeKey]);
+
+  // Load authoritative remaining quota from backend whenever the chat opens.
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    void fetchAiQuota(controller.signal)
+      .then((res) => setQuota({ remaining: res.remainingToday, limit: res.limit }))
+      .catch(() => {
+        // Ignore silent background sync errors; POST /api/v1/ai/ask surfaces actionable errors.
+      });
+    return () => controller.abort();
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -70,6 +85,12 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    // Pass recent prior turns so follow-up questions keep context without burning token quota.
+    const history: ChatTurn[] = messages.slice(-MAX_HISTORY_TURNS).map((m) => ({
+      role: m.role,
+      content: m.text,
+    }));
+
     setMessages((prev) => [
       ...prev,
       { id: `u-${Date.now()}`, role: "user", text: trimmed },
@@ -83,11 +104,12 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
         {
           chartSummary: buildCompactChartSummary(chart, system),
           question: trimmed,
+          history,
           locale,
         },
         controller.signal
       );
-      setRemainingToday(res.remainingToday);
+      setQuota({ remaining: res.remainingToday, limit: res.dailyLimit });
       setMessages((prev) => [
         ...prev,
         {
@@ -103,6 +125,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
         return;
       }
       if (err instanceof ApiClientError && err.status === 429) {
+        setQuota((prev) => ({ remaining: 0, limit: prev?.limit ?? 5 }));
         setError(err.message || t("ai.rateLimitError"));
       } else if (err instanceof ApiClientError && err.message) {
         setError(err.message);
@@ -133,14 +156,14 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
     return (
       <div className="fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2.5 sm:bottom-6 sm:right-6">
         {!nudgeDismissed && (
-          <div className="flex items-center gap-2 rounded-2xl border border-gold-400/45 bg-cosmic-900/95 px-4 py-2 shadow-card backdrop-blur-md">
+          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-slate-900 shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
             <button
               type="button"
               onClick={() => {
                 setOpen(true);
                 setNudgeDismissed(true);
               }}
-              className="min-h-10 text-left text-sm font-medium leading-snug text-gold-100 hover:text-white"
+              className="min-h-10 text-left text-sm font-medium leading-snug text-slate-900 hover:text-indigo-700"
             >
               {t("ai.nudgeReady")}
             </button>
@@ -148,7 +171,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
               type="button"
               onClick={() => setNudgeDismissed(true)}
               aria-label={t("ai.dismissNudge")}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base leading-none text-slate-400 hover:text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
               ×
             </button>
@@ -161,7 +184,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
             setOpen(true);
             setNudgeDismissed(true);
           }}
-          className="flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-gold-gradient px-5 py-3 text-sm font-bold text-cosmic-950 shadow-card transition hover:brightness-105"
+          className="flex min-h-12 items-center gap-2 whitespace-nowrap rounded-full bg-gold-gradient px-5 py-3 text-sm font-bold text-cosmic-950 shadow-[0_14px_36px_rgba(0,0,0,0.5)] transition hover:brightness-105"
         >
           <span aria-hidden="true">✦</span>
           <span>{t("ai.launcherLabel")}</span>
@@ -173,34 +196,40 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
   return (
     <section
       aria-label={t("ai.title")}
-      className="fixed inset-x-3 bottom-3 z-50 flex max-h-[82vh] flex-col overflow-hidden rounded-3xl border border-gold-400/40 bg-cosmic-900 shadow-card sm:inset-x-auto sm:bottom-6 sm:right-6 sm:max-h-[78vh] sm:w-[410px]"
+      className="fixed inset-x-3 bottom-3 z-50 flex max-h-[82vh] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-[#FAF8F3] text-slate-900 shadow-[0_24px_64px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:max-h-[78vh] sm:w-[410px]"
     >
-      <header className="flex items-center justify-between gap-2 border-b border-gold-500/20 px-4 py-3">
+      <header className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="whitespace-nowrap text-base font-semibold text-white">
+            <h2 className="whitespace-nowrap text-base font-semibold text-slate-900">
               {t("ai.title")}
             </h2>
-            {remainingToday !== null && (
-              <span className="whitespace-nowrap rounded-full border border-gold-500/30 bg-gold-500/10 px-2.5 py-0.5 text-xs font-medium text-gold-200">
-                {t("ai.remainingBadge", { count: remainingToday })}
+            {quota && (
+              <span
+                data-testid="ai-quota-badge"
+                className="whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900"
+              >
+                {t("ai.remainingBadge", {
+                  count: quota.remaining,
+                  limit: quota.limit,
+                })}
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs leading-snug text-slate-400">{t("ai.privacyNote")}</p>
+          <p className="mt-0.5 text-xs leading-snug text-slate-500">{t("ai.privacyNote")}</p>
         </div>
         <button
           type="button"
           onClick={() => setOpen(false)}
           aria-label={t("ai.closeChat")}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold-500/25 bg-cosmic-950 text-lg leading-none text-slate-300 hover:border-gold-400 hover:text-white"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-lg leading-none text-slate-700 hover:bg-slate-100 hover:text-slate-900"
         >
           ×
         </button>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto bg-cosmic-950/70 px-3.5 py-3">
-        <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-gold-500/20 bg-cosmic-900 px-3.5 py-2.5 text-sm leading-relaxed text-slate-200">
+      <div className="flex-1 space-y-3 overflow-y-auto bg-[#F3EFE6] px-3.5 py-3.5">
+        <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 shadow-sm">
           {welcomeText}
         </div>
 
@@ -208,20 +237,20 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
           msg.role === "user" ? (
             <div
               key={msg.id}
-              className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm border border-gold-400/35 bg-gold-500/15 px-3.5 py-2.5 text-sm leading-relaxed text-gold-100"
+              className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-700 px-3.5 py-2.5 text-sm leading-relaxed text-white shadow-sm"
             >
               {msg.text}
             </div>
           ) : (
             <article
               key={msg.id}
-              className="mr-auto max-w-[94%] rounded-2xl rounded-bl-sm border border-gold-500/25 bg-cosmic-900 px-3.5 py-3 text-sm leading-relaxed text-slate-200"
+              className="mr-auto max-w-[94%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3.5 py-3 text-sm leading-relaxed text-slate-800 shadow-sm"
             >
               <div className="whitespace-pre-line">{msg.text}</div>
               {(msg.cached || msg.disclaimer) && (
-                <footer className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-gold-500/15 pt-2 text-xs text-slate-400">
+                <footer className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-xs text-slate-500">
                   {msg.cached && (
-                    <span className="whitespace-nowrap rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-300">
+                    <span className="whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700">
                       {t("ai.cachedBadge")}
                     </span>
                   )}
@@ -235,7 +264,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
         {loading && (
           <div
             aria-busy="true"
-            className="mr-auto max-w-[75%] animate-pulse rounded-2xl rounded-bl-sm border border-gold-500/20 bg-cosmic-900 px-3.5 py-2.5 text-sm text-gold-200"
+            className="mr-auto max-w-[75%] animate-pulse rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-600 shadow-sm"
           >
             {t("ai.askingButton")}
           </div>
@@ -244,7 +273,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
         {error && (
           <p
             role="alert"
-            className="mr-auto max-w-[94%] rounded-2xl border border-amber-500/40 bg-amber-950/50 px-3.5 py-2.5 text-sm leading-relaxed text-amber-200"
+            className="mr-auto max-w-[94%] rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm leading-relaxed text-amber-900 shadow-sm"
           >
             {error}
           </p>
@@ -254,7 +283,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
       </div>
 
       <div
-        className="flex flex-wrap gap-2 border-t border-gold-500/15 bg-cosmic-900 px-3.5 pt-2.5"
+        className="flex flex-wrap gap-2 border-t border-slate-200 bg-white px-3.5 pt-2.5"
         role="group"
         aria-label={t("ai.chipsLabel")}
       >
@@ -264,7 +293,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
             type="button"
             disabled={loading}
             onClick={() => handleChipClick(key)}
-            className="min-h-12 whitespace-nowrap rounded-full border border-gold-500/30 bg-cosmic-950 px-3.5 py-2 text-sm font-medium text-gold-200 transition hover:border-gold-400 hover:bg-cosmic-800 disabled:opacity-50"
+            className="min-h-12 whitespace-nowrap rounded-full border border-slate-300 bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-800 transition hover:border-amber-400 hover:bg-amber-50 disabled:opacity-50"
           >
             {t(`ai.chips.${key}.label`)}
           </button>
@@ -276,7 +305,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
           e.preventDefault();
           void submitQuestion(question);
         }}
-        className="flex items-center gap-2 bg-cosmic-900 p-3"
+        className="flex items-center gap-2 bg-white p-3"
       >
         <input
           type="text"
@@ -285,12 +314,12 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
           onChange={(e) => setQuestion(e.target.value)}
           placeholder={t("ai.inputPlaceholder")}
           aria-label={t("ai.title")}
-          className="min-h-12 min-w-0 flex-1 rounded-xl border border-gold-500/25 bg-cosmic-950 px-3.5 text-sm text-white placeholder-slate-500 focus:border-gold-400 focus:outline-none"
+          className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-sm text-slate-900 placeholder-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
         />
         <button
           type="submit"
           disabled={loading}
-          className="min-h-12 shrink-0 whitespace-nowrap rounded-xl bg-gold-gradient px-4 text-sm font-bold text-cosmic-950 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-12 shrink-0 whitespace-nowrap rounded-xl bg-gold-gradient px-4 text-sm font-bold text-cosmic-950 shadow-sm transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {t("ai.askButton")}
         </button>
