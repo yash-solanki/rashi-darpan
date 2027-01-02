@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -7,6 +8,8 @@ import {
   buildCompactChartSummary,
   fetchAiQuota,
 } from "../../api/client";
+import { useAuth } from "../auth/authContext";
+import { resolveAiUserIdentity } from "./aiIdentity";
 import type {
   AstrologySystem,
   CalculateChartResponse,
@@ -32,20 +35,32 @@ const CHIP_KEYS = ["career", "marriage", "money", "health"] as const;
 const MAX_HISTORY_TURNS = 6;
 
 // Intercom-style light floating chat widget rendered after a kundli is calculated,
-// sending bounded conversation history and syncing daily quota directly from the backend.
+// opening full-screen on phones with scroll-lock and syncing quota by persistent user ID.
 export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [quota, setQuota] = useState<{ remaining: number; limit: number } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const chartScopeKey = `${chart.name}|${chart.birthUtc}|${system}|${locale}`;
+
+  useEffect(() => {
+    let active = true;
+    void resolveAiUserIdentity(user?.email).then((id) => {
+      if (active) setUserId(id);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.email]);
 
   // Reset transcript when the user calculates a new chart, switches system, or changes language.
   useEffect(() => {
@@ -56,17 +71,63 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
     setNudgeDismissed(false);
   }, [chartScopeKey]);
 
-  // Load authoritative remaining quota from backend whenever the chat opens.
+  // Lock background page scroll on mobile viewports so only the internal message list scrolls.
   useEffect(() => {
     if (!open) return;
+    const mql = window.matchMedia("(max-width: 639px)");
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyPosition = document.body.style.position;
+    const prevBodyTop = document.body.style.top;
+    const prevBodyWidth = document.body.style.width;
+    let lockedScrollY: number | null = null;
+
+    const unlock = () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.position = prevBodyPosition;
+      document.body.style.top = prevBodyTop;
+      document.body.style.width = prevBodyWidth;
+      if (lockedScrollY !== null) {
+        window.scrollTo(0, lockedScrollY);
+        lockedScrollY = null;
+      }
+    };
+
+    const applyScrollLock = () => {
+      if (mql.matches) {
+        if (lockedScrollY === null) {
+          lockedScrollY = window.scrollY;
+          document.documentElement.style.overflow = "hidden";
+          document.body.style.overflow = "hidden";
+          document.body.style.position = "fixed";
+          document.body.style.top = `-${lockedScrollY}px`;
+          document.body.style.width = "100%";
+        }
+      } else {
+        unlock();
+      }
+    };
+
+    applyScrollLock();
+    mql.addEventListener("change", applyScrollLock);
+    return () => {
+      mql.removeEventListener("change", applyScrollLock);
+      unlock();
+    };
+  }, [open]);
+
+  // Load authoritative remaining quota for the resolved user/device ID whenever chat opens.
+  useEffect(() => {
+    if (!open || !userId) return;
     const controller = new AbortController();
-    void fetchAiQuota(controller.signal)
+    void fetchAiQuota(userId, controller.signal)
       .then((res) => setQuota({ remaining: res.remainingToday, limit: res.limit }))
       .catch(() => {
         // Ignore silent background sync errors; POST /api/v1/ai/ask surfaces actionable errors.
       });
     return () => controller.abort();
-  }, [open]);
+  }, [open, userId]);
 
   useEffect(() => {
     if (open) {
@@ -100,6 +161,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
     setLoading(true);
 
     try {
+      const activeUserId = userId ?? (await resolveAiUserIdentity(user?.email));
       const res = await askAiAstrologer(
         {
           chartSummary: buildCompactChartSummary(chart, system),
@@ -107,6 +169,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
           history,
           locale,
         },
+        activeUserId,
         controller.signal
       );
       setQuota({ remaining: res.remainingToday, limit: res.dailyLimit });
@@ -153,8 +216,8 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
   });
 
   if (!open) {
-    return (
-      <div className="fixed bottom-4 right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2.5 sm:bottom-6 sm:right-6">
+    return createPortal(
+      <div className="fixed bottom-4 right-4 z-40 !mt-0 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2.5 sm:bottom-6 sm:right-6">
         {!nudgeDismissed && (
           <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-slate-900 shadow-[0_14px_34px_rgba(0,0,0,0.45)]">
             <button
@@ -189,16 +252,17 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
           <span aria-hidden="true">✦</span>
           <span>{t("ai.launcherLabel")}</span>
         </button>
-      </div>
+      </div>,
+      document.body
     );
   }
 
-  return (
+  return createPortal(
     <section
       aria-label={t("ai.title")}
-      className="fixed inset-x-3 bottom-3 z-50 flex max-h-[82vh] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-[#FAF8F3] text-slate-900 shadow-[0_24px_64px_rgba(0,0,0,0.6)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:max-h-[78vh] sm:w-[410px]"
+      className="fixed inset-0 z-50 !mt-0 flex h-[100dvh] w-full flex-col overflow-hidden overscroll-contain bg-[#FAF8F3] text-slate-900 shadow-[0_24px_64px_rgba(0,0,0,0.6)] sm:inset-auto sm:bottom-6 sm:right-6 sm:h-auto sm:max-h-[78vh] sm:w-[410px] sm:rounded-3xl sm:border sm:border-slate-200"
     >
-      <header className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="whitespace-nowrap text-base font-semibold text-slate-900">
@@ -228,7 +292,10 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
         </button>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto bg-[#F3EFE6] px-3.5 py-3.5">
+      <div
+        data-testid="ai-chat-scroll"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#F3EFE6] px-3.5 py-3.5"
+      >
         <div className="mr-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-800 shadow-sm">
           {welcomeText}
         </div>
@@ -283,7 +350,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
       </div>
 
       <div
-        className="flex flex-wrap gap-2 border-t border-slate-200 bg-white px-3.5 pt-2.5"
+        className="flex shrink-0 flex-wrap gap-2 border-t border-slate-200 bg-white px-3.5 pt-2.5"
         role="group"
         aria-label={t("ai.chipsLabel")}
       >
@@ -305,7 +372,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
           e.preventDefault();
           void submitQuestion(question);
         }}
-        className="flex items-center gap-2 bg-white p-3"
+        className="flex shrink-0 items-center gap-2 bg-white p-3"
       >
         <input
           type="text"
@@ -324,6 +391,7 @@ export function AiChatWidget({ chart, system, locale }: AiChatWidgetProps) {
           {t("ai.askButton")}
         </button>
       </form>
-    </section>
+    </section>,
+    document.body
   );
 }

@@ -130,11 +130,16 @@ export function buildCompactChartSummary(
 
 export async function askAiAstrologer(
   payload: AskAiRequest,
+  userId?: string,
   signal?: AbortSignal
 ): Promise<AskAiResponse> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (userId) {
+    headers["X-Astro-User-Id"] = userId;
+  }
   const response = await fetch(`${API_BASE_URL}/api/v1/ai/ask`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
     signal,
   });
@@ -144,8 +149,18 @@ export async function askAiAstrologer(
   return (await response.json()) as AskAiResponse;
 }
 
-export async function fetchAiQuota(signal?: AbortSignal): Promise<AiQuotaResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/ai/quota`, { signal });
+export async function fetchAiQuota(
+  userId?: string,
+  signal?: AbortSignal
+): Promise<AiQuotaResponse> {
+  const headers: Record<string, string> = {};
+  if (userId) {
+    headers["X-Astro-User-Id"] = userId;
+  }
+  const response = await fetch(`${API_BASE_URL}/api/v1/ai/quota`, {
+    headers,
+    signal,
+  });
   if (!response.ok) {
     throw new ApiClientError(await readErrorMessage(response), response.status);
   }
