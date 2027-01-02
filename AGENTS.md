@@ -51,6 +51,7 @@ Dependencies point **inward** only: `presentation -> application -> domain <- in
 5. **No Paid APIs**: Zero paid GeoIP, mapping, or live LLM SDKs. Only the AI Astrologer remains a `501 Not Implemented` WIP feature.
 6. **Frontend i18n**: Every visible UI string, zodiac sign, planet name, nakshatra, tooltip, and error message uses `react-i18next` (`t(...)`).
 7. **Delete Merged Branches**: Always delete feature branches after PR merge (`delete_branch_on_merge` is enabled on GitHub), and keep local/remote free of stale merged branches.
+8. **Short Change Summaries**: Always return a brief, scannable bullet summary of changes, affected files, and verification results.
 
 ## 4. Verification & Dev Commands
 
