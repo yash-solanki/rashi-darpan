@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { calculateDualChart } from "../api/client";
@@ -7,6 +7,7 @@ import { useAuth } from "../features/auth/authContext";
 import { AiChatWidget } from "../features/ai-advisor/AiChatWidget";
 import { BirthDetailsForm } from "../features/chart/BirthDetailsForm";
 import { SystemToggleWithTooltip } from "../features/chart/SystemToggleWithTooltip";
+import { LEARN_ARTICLE_SUMMARIES } from "../features/learn/articlesMeta";
 import { ProfileBar } from "../features/profiles/ProfileBar";
 import type { KundliDetails, KundliProfile } from "../features/profiles/profileStore";
 import { ChartResultCard } from "../features/chart/ChartResultCard";
@@ -211,6 +212,47 @@ export function HomePage({ system, onSystemChange, locale }: HomePageProps) {
           />
         </div>
       </div>
+
+      <section className="rounded-3xl border border-gold-500/20 bg-cosmic-900 px-4 py-6 shadow-card sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gold-500/20 pb-4">
+          <div>
+            <h2 className="font-display text-xl font-bold text-gold-200 sm:text-2xl">
+              {t("learn.homeSectionTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-slate-300">{t("learn.homeSectionSubtitle")}</p>
+          </div>
+          <Link
+            to="/learn"
+            className="min-h-11 inline-flex items-center rounded-full border border-gold-500/35 px-4 py-2 text-sm font-medium text-gold-200 transition hover:bg-gold-500/10"
+          >
+            {t("learn.allGuidesLink")}
+          </Link>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {LEARN_ARTICLE_SUMMARIES.map((guide) => {
+            const meta = guide[locale];
+            return (
+              <Link
+                key={guide.slug}
+                to={`/learn/${guide.slug}`}
+                className="flex flex-col justify-between rounded-2xl border border-gold-500/20 bg-cosmic-950/70 p-4 transition hover:border-gold-400/60"
+              >
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-gold-400">
+                    {meta.eyebrow}
+                  </p>
+                  <h3 className="mt-1 text-sm font-semibold leading-snug text-white">
+                    {meta.title}
+                  </h3>
+                </div>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-400">
+                  {meta.shortSummary}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       <AdSlot placement="home-results" />
       {chart && <AiChatWidget chart={chart} system={system} locale={locale} />}

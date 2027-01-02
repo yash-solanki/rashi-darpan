@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rashi-darpan.pages.dev/sitemap.xml
+Sitemap: https://kundli.yashss.com/sitemap.xml
