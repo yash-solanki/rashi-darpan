@@ -18,13 +18,17 @@ use crate::application::get_guide_content::GetGuideContentUseCase;
 use crate::application::match_kundli::MatchKundliUseCase;
 use crate::application::search_cities::SearchCitiesUseCase;
 use crate::config::AppConfig;
-use crate::domain::ports::{AiAdvisor, ChartRepository, CityRepository, RuleRepository};
+use crate::domain::ports::{
+    AiAdvisor, AiQuotaRepository, ChartRepository, CityRepository, RuleRepository,
+};
 use crate::infrastructure::ai::cloudflare_advisor::CloudflareAiAdvisor;
 use crate::infrastructure::ai::coming_soon_advisor::ComingSoonAiAdvisor;
 use crate::infrastructure::ephemeris::swisseph_adapter::SwissephEphemerisAdapter;
 use crate::infrastructure::geo::tzf_jiff_resolver::TzfJiffResolver;
+use crate::infrastructure::persistence::in_memory_quota::InMemoryAiQuotaRepository;
 use crate::infrastructure::persistence::postgres::{
-    maybe_connect_pool, PostgresChartRepository, PostgresCityRepository, PostgresRuleRepository,
+    maybe_connect_pool, PostgresAiQuotaRepository, PostgresChartRepository, PostgresCityRepository,
+    PostgresRuleRepository,
 };
 use crate::infrastructure::persistence::seed_fallback::SeedFallbackRepository;
 use crate::presentation::routes::{build_router, AppState};
@@ -34,6 +38,7 @@ struct Repositories {
     city: Arc<dyn CityRepository>,
     rule: Arc<dyn RuleRepository>,
     chart: Arc<dyn ChartRepository>,
+    quota: Arc<dyn AiQuotaRepository>,
 }
 
 pub fn build_app_state(pool: Option<sqlx::PgPool>) -> AppState {
@@ -50,7 +55,8 @@ pub fn build_app_state_with_ai(
             database_mode: "postgres",
             city: Arc::new(PostgresCityRepository::new(pg_pool.clone())),
             rule: Arc::new(PostgresRuleRepository::new(pg_pool.clone())),
-            chart: Arc::new(PostgresChartRepository::new(pg_pool)),
+            chart: Arc::new(PostgresChartRepository::new(pg_pool.clone())),
+            quota: Arc::new(PostgresAiQuotaRepository::new(pg_pool)),
         },
         None => {
             let seed = Arc::new(SeedFallbackRepository::new());
@@ -59,6 +65,7 @@ pub fn build_app_state_with_ai(
                 city: seed.clone(),
                 rule: seed.clone(),
                 chart: seed,
+                quota: Arc::new(InMemoryAiQuotaRepository::new()),
             }
         }
     };
@@ -78,7 +85,7 @@ pub fn build_app_state_with_ai(
         calculate_dual_chart: calculate,
         search_cities: SearchCitiesUseCase::new(repos.city),
         get_guide_content: GetGuideContentUseCase::new(repos.rule),
-        ask_ai_advisor: AskAiAdvisorUseCase::new(ai_advisor, ai_daily_limit),
+        ask_ai_advisor: AskAiAdvisorUseCase::new(ai_advisor, repos.quota, ai_daily_limit),
     }
 }
 

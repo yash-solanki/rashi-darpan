@@ -353,7 +353,7 @@ pub struct AiQuestion {
     pub question: String,
     pub history: Vec<ChatTurn>,
     pub locale: Locale,
-    pub client_ip: String,
+    pub user_key: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

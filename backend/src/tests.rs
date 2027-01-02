@@ -223,7 +223,7 @@ async fn application_city_search_and_bilingual_dual_chart() {
             question: "What does Jupiter mean in my chart?".to_string(),
             history: Vec::new(),
             locale: Locale::En,
-            client_ip: "127.0.0.1".to_string(),
+            user_key: "ip:127.0.0.1".to_string(),
         })
         .await
         .expect_err("unconfigured AI advisor should return ServiceUnavailable");
@@ -399,9 +399,57 @@ async fn http_ai_ask_caches_and_rate_limits_per_ip() {
     assert_eq!(cached_json["cached"], true);
 
     // 6th distinct question returns 429 rate_limited despite spoofed headers.
-    let blocked_res = app.oneshot(make_req("Question 6", 6, "[]")).await.unwrap();
+    let blocked_res = app
+        .clone()
+        .oneshot(make_req("Question 6", 6, "[]"))
+        .await
+        .unwrap();
     assert_eq!(blocked_res.status(), StatusCode::TOO_MANY_REQUESTS);
     let blocked_bytes = blocked_res.into_body().collect().await.unwrap().to_bytes();
     let blocked_json: Value = serde_json::from_slice(&blocked_bytes).unwrap();
     assert_eq!(blocked_json["code"], "rate_limited");
+}
+
+#[tokio::test]
+async fn http_ai_quota_persists_per_user_identity_across_ip_changes() {
+    let app = build_router(
+        build_app_state_with_ai(None, Arc::new(StubHttpAdvisor), 5),
+        "http://localhost:5173",
+    );
+
+    for i in 1..=5 {
+        let payload = format!(
+            r#"{{"chartSummary":{{"system":"vedic","lagnaOrRising":"Kanya (Virgo)","sunSign":"Karka (Cancer)","moonSign":"Meena (Pisces)","nakshatra":"Revati Pada 3","planets":[]}},"question":"Mobile Q {i}","history":[],"locale":"en"}}"#
+        );
+        // Simulate carrier IP changing on every cellular request for the same device ID.
+        let req = Request::builder()
+            .method("POST")
+            .uri("/api/v1/ai/ask")
+            .header("content-type", "application/json")
+            .header("x-astro-user-id", "dev:mobile-device-1234")
+            .header("x-forwarded-for", format!("198.51.100.{i}"))
+            .body(Body::from(payload))
+            .unwrap();
+        let res = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        let json: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(json["remainingToday"], 5 - i);
+    }
+
+    let quota_res = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/ai/quota")
+                .header("x-astro-user-id", "dev:mobile-device-1234")
+                .header("x-forwarded-for", "203.0.113.200")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(quota_res.status(), StatusCode::OK);
+    let bytes = quota_res.into_body().collect().await.unwrap().to_bytes();
+    let json: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(json["remainingToday"], 0);
 }
